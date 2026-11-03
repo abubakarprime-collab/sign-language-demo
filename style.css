@@ -1,0 +1,156 @@
+/* style.css - controls how the page looks */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: Arial, Helvetica, sans-serif;
+  background-color: #f4f6f8;
+  color: #1a1a1a;
+  line-height: 1.6;
+}
+
+header {
+  background-color: #0f766e;
+  color: #ffffff;
+  text-align: center;
+  padding: 28px 16px;
+}
+
+header h1 {
+  margin: 0 0 8px 0;
+  font-size: 2rem;
+}
+
+header p {
+  margin: 0;
+}
+
+main {
+  max-width: 800px;
+  margin: 24px auto;
+  padding: 0 16px;
+}
+
+section {
+  background-color: #ffffff;
+  padding: 20px;
+  margin-bottom: 16px;
+  border-radius: 8px;
+  border: 1px solid #d9dee3;
+}
+
+section h2 {
+  margin-top: 0;
+  color: #0f766e;
+}
+
+/* The result box inside the Try It section */
+section div {
+  background-color: #ecfdf5;
+  border-left: 4px solid #0f766e;
+  padding: 10px 14px;
+  margin-top: 12px;
+}
+
+section div p {
+  margin: 0;
+}
+
+/* Visible outline when using keyboard Tab key */
+a:focus-visible,
+button:focus-visible {
+  outline: 3px solid #0f766e;
+  outline-offset: 2px;
+}
+
+/* Small screens like phones */
+@media (max-width: 600px) {
+  header h1 {
+    font-size: 1.5rem;
+  }
+
+  section {
+    padding: 16px;
+  }
+}
+/* --- Milestone 3: upload, preview and buttons --- */
+[hidden] {
+  display: none !important;
+}
+
+.preview-area {
+  background-color: #f9fafb;
+  border: 2px dashed #9ca3af;
+  border-left: 2px dashed #9ca3af;
+  text-align: center;
+  min-height: 160px;
+}
+
+.preview-area img {
+  max-width: 100%;
+  max-height: 320px;
+  display: block;
+  margin: 0 auto;
+  border-radius: 6px;
+}
+
+.button-row {
+  background-color: transparent;
+  border-left: none;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+button {
+  background-color: #0f766e;
+  color: #ffffff;
+  border: none;
+  padding: 10px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 1rem;
+}
+
+button:disabled {
+  background-color: #9ca3af;
+  cursor: not-allowed;
+}
+
+input[type="file"] {
+  margin: 10px 0 14px 0;
+}
+
+.note {
+  font-size: 0.9rem;
+  color: #555555;
+}
+/* --- Milestone 4: camera video --- */
+.preview-area video {
+  width: 100%;
+  max-width: 100%;
+  max-height: 320px;
+  display: block;
+  margin: 0 auto;
+  border-radius: 6px;
+}
+
+/* --- Public mobile deployment --- */
+/* Buttons tall enough to tap comfortably with a thumb (about 44px) */
+button {
+  min-height: 44px;
+}
+
+/* The file picker must never overflow a narrow phone screen */
+input[type="file"] {
+  max-width: 100%;
+}
+
+/* Respect the rotation stored in phone photos so they preview upright */
+.preview-area img {
+  image-orientation: from-image;
+}

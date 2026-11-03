@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sign Language Translation Web App</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header>
+    <h1>Sign Language Translation Web App</h1>
+    <p>A small demo that recognises a few static hand signs from a photo.</p>
+  </header>
+
+  <main>
+    <section>
+      <h2>About This Demo</h2>
+      <p>
+        Upload a photo or capture one with your webcam, then click Recognise Sign.
+        The result will appear below.
+      </p>
+      <p><strong>Supported signs — American Sign Language (ASL) fingerspelling, one hand:</strong></p>
+      <ul>
+        <li><strong>Letter A:</strong> Make a fist, thumb up along the side of your index finger.</li>
+        <li><strong>Letter B:</strong> All four fingers up and together, thumb folded across your palm.</li>
+        <li><strong>Letter L:</strong> Index finger up, thumb out to the side (an L shape), other fingers folded.</li>
+        <li><strong>Letter V:</strong> Index and middle fingers up and apart (a V shape), other fingers folded.</li>
+        <li><strong>Letter Y:</strong> Little finger up and thumb out, other fingers folded.</li>
+      </ul>
+      <p>Use one hand, palm facing the camera, in good light. Letter shapes follow the ASL University (Lifeprint) fingerspelling chart. Support for Pakistan Sign Language (PSL) is a future goal of this project.</p>
+    </section>
+
+    <section>
+      <h2>Try It</h2>
+      <p id="statusText" role="status">No image selected yet. Upload a photo or start the camera.</p>
+
+      <label for="imageUpload"><strong>Upload Image</strong></label><br>
+      <input type="file" id="imageUpload" accept="image/*">
+
+      <div class="preview-area">
+        <video id="cameraVideo" autoplay playsinline hidden></video>
+        <img id="previewImage" alt="Preview of the uploaded or captured hand sign photo" hidden>
+        <p id="noImageText">Your photo will appear here.</p>
+      </div>
+
+      <canvas id="captureCanvas" hidden></canvas>
+
+      <div class="button-row">
+        <button type="button" id="startCameraBtn">Start Camera</button>
+        <button type="button" id="captureBtn" disabled>Capture Photo</button>
+        <button type="button" id="switchCameraBtn" disabled>Switch Camera</button>
+        <button type="button" id="recogniseBtn" disabled>Recognise Sign</button>
+        <button type="button" id="resetBtn" disabled>Reset</button>
+        <button type="button" id="stopCameraBtn" disabled>Stop Camera</button>
+      </div>
+
+      <p class="note">Your photos stay on this device and are processed in your browser. No microphone is used. The hand-tracking library loads from the internet the first time you click Recognise Sign.</p>
+      <p class="note">Opening this page from inside another app (like WhatsApp or Instagram)? If the camera does not start, open this same link in Chrome (Android) or Safari (iPhone) instead.</p>
+
+      <div>
+        <p><strong>Result:</strong> <span id="resultText">No image processed yet.</span></p>
+      </div>
+    </section>
+
+    <section>
+      <h2>Limitations</h2>
+      <p>
+        This is a student concept demo. It recognises only the five ASL fingerspelling
+        letters listed above, from a single photo. It uses Google's MediaPipe Hands
+        library to find 21 hand landmarks, and our own pattern rules to match a letter.
+        We did not train our own sign-language model. It does not recognise other
+        letters, moving signs, Pakistan Sign Language, or complete signed sentences yet.
+      </p>
+    </section>
+
+    <section>
+      <h2>Our Team</h2>
+      <ul>
+        <li>Muhammad Abu Bakr — Team Lead</li>
+        <li>Fahad Majeed — Team Member</li>
+        <li>Muhammad Sajjad — Team Member</li>
+      </ul>
+      <p>Seventh Semester BSCS, Muhammad Nawaz Sharif University of Agriculture</p>
+      <p>Submitted to Venture Spark 2026–27 Business Plan Competition</p>
+    </section>
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+  <script src="recognition.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
