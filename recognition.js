@@ -8,14 +8,31 @@
 //    plus where the thumb is, and match that pattern to one letter.
 // 3. If the pattern matches no letter exactly, we return "uncertain".
 //    We never guess the closest letter.
+//
+// Reliability notes (review update):
+// - Every request gets an ID. Only the newest request may deliver a
+//   result; a late callback from an older request is ignored, so a
+//   result can never appear against a newer photo.
+// - The promise returned by hands.send() is always caught, so engine
+//   failures resolve immediately with a specific error kind instead
+//   of surfacing only when the 30s timeout fires.
+// - Timers and pending state are cleaned up on success, failure and
+//   timeout alike.
+// - Possible outcomes: detected / no-hand / uncertain / stale, or
+//   error with kind: "network" (library download problem),
+//   "webgl" (device/browser cannot provide WebGL graphics),
+//   "timeout", or "engine" (any other recognition-engine failure).
 
 let handsInstance = null;
-let pendingResolve = null;
-let pendingTimer = null;
+let requestCounter = 0;
+let pendingRequest = null; // { id, resolve, timer }
 
 function getHands() {
   if (typeof Hands === "undefined") {
-    throw new Error("MediaPipe Hands library is not loaded.");
+    // The library script itself failed to load: a download problem.
+    const err = new Error("MediaPipe Hands library failed to load (network).");
+    err.kindHint = "network";
+    throw err;
   }
   if (!handsInstance) {
     handsInstance = new Hands({
@@ -34,11 +51,55 @@ function getHands() {
   return handsInstance;
 }
 
+// The MediaPipe engine needs WebGL on many devices/browsers. Check for
+// it up front so the visitor gets a clear message instead of a hang or
+// an unexplained failure.
+function isWebGLAvailable() {
+  try {
+    const canvas = document.createElement("canvas");
+    const context = canvas.getContext("webgl2") || canvas.getContext("webgl") || canvas.getContext("experimental-webgl");
+    if (!context) { return false; }
+    const loseExt = context.getExtension && context.getExtension("WEBGL_lose_context");
+    if (loseExt) { loseExt.loseContext(); }
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function classifyEngineError(error) {
+  if (error && error.kindHint) { return error.kindHint; }
+  const message = String((error && error.message) || error || "").toLowerCase();
+  if (message.indexOf("webgl") !== -1) { return "webgl"; }
+  if (
+    message.indexOf("fetch") !== -1 ||
+    message.indexOf("network") !== -1 ||
+    message.indexOf("failed to load") !== -1 ||
+    message.indexOf("load failed") !== -1 ||
+    message.indexOf("404") !== -1 ||
+    message.indexOf("url") !== -1
+  ) { return "network"; }
+  return "engine";
+}
+
+function clearPending() {
+  if (pendingRequest && pendingRequest.timer) {
+    clearTimeout(pendingRequest.timer);
+  }
+  pendingRequest = null;
+}
+
+function settleRequest(id, outcome) {
+  if (!pendingRequest || pendingRequest.id !== id) { return false; }
+  const resolve = pendingRequest.resolve;
+  clearPending();
+  resolve(outcome);
+  return true;
+}
+
 function handleHandResults(results) {
-  if (!pendingResolve) { return; }
-  const resolve = pendingResolve;
-  pendingResolve = null;
-  if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
+  if (!pendingRequest) { return; } // Late callback: nobody is waiting. Ignore.
+  const id = pendingRequest.id;
 
   let allLandmarks = null;
   if (results.multiHandWorldLandmarks && results.multiHandWorldLandmarks.length > 0) {
@@ -48,40 +109,63 @@ function handleHandResults(results) {
   }
 
   if (!allLandmarks) {
-    resolve({ status: "no-hand" });
+    settleRequest(id, { status: "no-hand" });
     return;
   }
 
   const letter = classifyASLLetter(allLandmarks[0]);
   if (letter) {
-    resolve({ status: "detected", letter: letter });
+    settleRequest(id, { status: "detected", letter: letter });
   } else {
-    resolve({ status: "uncertain" });
+    settleRequest(id, { status: "uncertain" });
   }
 }
 
 // Called by app.js when the user clicks Recognise Sign.
 window.recogniseSignFromImage = function (imageElement) {
+  const id = ++requestCounter;
+
   return new Promise(function (resolve) {
+    // A newer request supersedes any older one still waiting: resolve
+    // the old one as "stale" so its caller knows to ignore it.
+    if (pendingRequest) {
+      const oldResolve = pendingRequest.resolve;
+      clearPending();
+      oldResolve({ status: "stale" });
+    }
+
+    if (!isWebGLAvailable()) {
+      resolve({ status: "error", kind: "webgl" });
+      return;
+    }
+
+    const timer = setTimeout(function () {
+      settleRequest(id, { status: "error", kind: "timeout" });
+    }, 30000);
+
+    pendingRequest = { id: id, resolve: resolve, timer: timer };
+
+    let sendResult;
     try {
       const hands = getHands();
-      pendingResolve = resolve;
-      pendingTimer = setTimeout(function () {
-        if (pendingResolve) {
-          pendingResolve = null;
-          resolve({ status: "error" });
-        }
-      }, 30000);
-      hands.send({ image: imageElement });
+      sendResult = hands.send({ image: imageElement });
     } catch (error) {
-      if (pendingTimer) { clearTimeout(pendingTimer); pendingTimer = null; }
-      pendingResolve = null;
-      resolve({ status: "error" });
+      settleRequest(id, { status: "error", kind: classifyEngineError(error) });
+      return;
+    }
+
+    // hands.send() returns a promise in this library version. Catch any
+    // asynchronous rejection (download failure, WebGL failure, engine
+    // failure) instead of leaving it unhandled until the timeout.
+    if (sendResult && typeof sendResult.catch === "function") {
+      sendResult.catch(function (error) {
+        settleRequest(id, { status: "error", kind: classifyEngineError(error) });
+      });
     }
   });
 };
 
-// --- Our letter rules ---
+// --- Our letter rules (unchanged) ---
 
 function distance(a, b) {
   const dx = a.x - b.x;

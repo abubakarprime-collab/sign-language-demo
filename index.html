@@ -14,25 +14,11 @@
   </header>
 
   <main>
-    <section>
-      <h2>About This Demo</h2>
-      <p>
-        Upload a photo or capture one with your webcam, then click Recognise Sign.
-        The result will appear below.
-      </p>
-      <p><strong>Supported signs — American Sign Language (ASL) fingerspelling, one hand:</strong></p>
-      <ul>
-        <li><strong>Letter A:</strong> Make a fist, thumb up along the side of your index finger.</li>
-        <li><strong>Letter B:</strong> All four fingers up and together, thumb folded across your palm.</li>
-        <li><strong>Letter L:</strong> Index finger up, thumb out to the side (an L shape), other fingers folded.</li>
-        <li><strong>Letter V:</strong> Index and middle fingers up and apart (a V shape), other fingers folded.</li>
-        <li><strong>Letter Y:</strong> Little finger up and thumb out, other fingers folded.</li>
-      </ul>
-      <p>Use one hand, palm facing the camera, in good light. Letter shapes follow the ASL University (Lifeprint) fingerspelling chart. Support for Pakistan Sign Language (PSL) is a future goal of this project.</p>
-    </section>
+    <p class="scope-banner">Student prototype: five ASL fingerspelling letters — A, B, L, V and Y.</p>
 
     <section>
       <h2>Try It</h2>
+      <p>Upload a photo of one hand, or use your camera, then tap <strong>Recognise Sign</strong>.</p>
       <p id="statusText" role="status">No image selected yet. Upload a photo or start the camera.</p>
 
       <label for="imageUpload"><strong>Upload Image</strong></label><br>
@@ -46,6 +32,10 @@
 
       <canvas id="captureCanvas" hidden></canvas>
 
+      <div class="result-box">
+        <p><strong>Result:</strong> <span id="resultText" aria-live="polite">No image processed yet.</span></p>
+      </div>
+
       <div class="button-row">
         <button type="button" id="startCameraBtn">Start Camera</button>
         <button type="button" id="captureBtn" disabled>Capture Photo</button>
@@ -57,20 +47,64 @@
 
       <p class="note">Your photos stay on this device and are processed in your browser. No microphone is used. The hand-tracking library loads from the internet the first time you click Recognise Sign.</p>
       <p class="note">Opening this page from inside another app (like WhatsApp or Instagram)? If the camera does not start, open this same link in Chrome (Android) or Safari (iPhone) instead.</p>
+    </section>
 
-      <div>
-        <p><strong>Result:</strong> <span id="resultText">No image processed yet.</span></p>
+    <section>
+      <h2>The Five Letters</h2>
+      <p>Copy one of these hand shapes, palm facing the camera, in good light. Use one hand.</p>
+
+      <div class="letter-gallery">
+        <figure>
+          <img src="asl-a.svg" alt="Illustration of a hand forming ASL fingerspelling letter A: a closed fist with the thumb resting up along the side of the index finger">
+          <figcaption><strong>Letter A</strong><br>Make a fist, thumb up along the side of your index finger.</figcaption>
+        </figure>
+        <figure>
+          <img src="asl-b.svg" alt="Illustration of a hand forming ASL fingerspelling letter B: all four fingers straight up and together, thumb folded across the palm">
+          <figcaption><strong>Letter B</strong><br>All four fingers up and together, thumb folded across your palm.</figcaption>
+        </figure>
+        <figure>
+          <img src="asl-l.svg" alt="Illustration of a hand forming ASL fingerspelling letter L: index finger pointing up and thumb out to the side, making an L shape, other fingers folded">
+          <figcaption><strong>Letter L</strong><br>Index finger up, thumb out to the side (an L shape), other fingers folded.</figcaption>
+        </figure>
+        <figure>
+          <img src="asl-v.svg" alt="Illustration of a hand forming ASL fingerspelling letter V: index and middle fingers up and spread apart in a V shape, other fingers folded">
+          <figcaption><strong>Letter V</strong><br>Index and middle fingers up and apart (a V shape), other fingers folded.</figcaption>
+        </figure>
+        <figure>
+          <img src="asl-y.svg" alt="Illustration of a hand forming ASL fingerspelling letter Y: little finger up and thumb out to the side, other fingers folded">
+          <figcaption><strong>Letter Y</strong><br>Little finger up and thumb out, other fingers folded.</figcaption>
+        </figure>
       </div>
+
+      <p class="attribution">Letter illustrations by wpclipart.com, via Wikimedia Commons (public domain). Letter shapes follow the ASL University (Lifeprint) fingerspelling chart.</p>
+    </section>
+
+    <section>
+      <h2>About This Demo</h2>
+      <p>
+        This demo recognises one static letter from one photo. When you tap Recognise Sign,
+        Google's MediaPipe Hands library — running inside your browser — finds 21 landmarks
+        (points) on the hand in the photo. Our own pattern rules then check which fingers are
+        raised or folded and where the thumb is, and match that pattern to one of the five
+        letters above. If a hand is found but the pattern matches no letter clearly, the app
+        says "Uncertain" instead of guessing.
+      </p>
+      <p>
+        We did not train our own sign-language model, and no dataset of hand photos was
+        collected. Photos are processed on your device and are never uploaded to a server
+        by this app.
+      </p>
+      <p>Support for Pakistan Sign Language (PSL) is a future goal of this project.</p>
     </section>
 
     <section>
       <h2>Limitations</h2>
       <p>
         This is a student concept demo. It recognises only the five ASL fingerspelling
-        letters listed above, from a single photo. It uses Google's MediaPipe Hands
-        library to find 21 hand landmarks, and our own pattern rules to match a letter.
-        We did not train our own sign-language model. It does not recognise other
+        letters listed above, from a single photo of one hand. It does not recognise other
         letters, moving signs, Pakistan Sign Language, or complete signed sentences yet.
+        It needs an internet connection the first time it loads the hand-tracking library,
+        and it needs a reasonably clear, well-lit photo with the whole hand in frame.
       </p>
     </section>
 
