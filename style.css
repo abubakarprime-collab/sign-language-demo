@@ -294,3 +294,17 @@ section h3 { color: #0f766e; margin: 20px 0 6px 0; }
 button.rec-on { background-color: #b91c1c; }
 #pslRecordedArea { padding: 8px; }
 #pslRecordedArea p { margin: 6px 0 0 0; }
+
+/* Urdu and English voice buttons: same size */
+.lang-toggle .lang-btn {
+  width: 96px;
+  height: 44px;
+  min-height: 44px;
+  padding: 0 8px;
+  font-size: 1rem;
+  line-height: 1;
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
