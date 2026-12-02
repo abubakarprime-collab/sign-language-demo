@@ -1,0 +1,428 @@
+// psl-video.js
+// PSL mode extras:
+//  1. Record Video  - records the camera into a short video clip, kept in
+//                     this page's memory only (never uploaded or saved).
+//                     A video file can be uploaded instead.
+//  2. Process Video - plays the clip and checks it frame by frame (25 frames
+//                     per second of video) with the same
+//                     MediaPipe Holistic tracker and DTW matcher used by
+//                     Record Sign. Each separate performance in the clip
+//                     (hands up, sign, hands down) is matched on its own,
+//                     so a clip can hold more than one sign.
+//  3. The answer is written in English and Urdu, and voice.js reads it
+//     aloud in Urdu or English (Speak Answer button).
+// It uses the small window.PSL API exported by psl.js.
+
+(function () {
+  var MAX_RECORD_MS = 20000;            // recordings stop by themselves after 20 s
+  var MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+  var SAMPLE_STEP = 0.04;               // seconds of video between analysed frames (25 per second)
+  var GAP_SECONDS = 0.5;                // hands lost for longer than this = next sign
+  var MIN_SEGMENT_SECONDS = 0.5;        // shorter hand movements are ignored
+  var PROCESS_WIDTH = 640;              // frames are scaled down to this width
+
+  // Hindi-script spelling of the same spoken words, used only when a
+  // device has no Urdu voice but has a Hindi one (they sound the same).
+  var HINDI = { help: "मदद", thirst: "प्यास", thirsty: "प्यास", welcome: "ख़ुश आमदीद" };
+
+  var TEXT = {
+    noSign: {
+      en: "No clear sign was seen in the video.",
+      ur: "ویڈیو میں کوئی واضح اشارہ نظر نہیں آیا۔",
+      hi: "वीडियो में कोई वाज़ेह इशारा नज़र नहीं आया।"
+    },
+    uncertain: {
+      en: "Uncertain. The video did not clearly show Help, Thirsty or Welcome.",
+      ur: "واضح نہیں۔ ویڈیو میں مدد، پیاس یا خوش آمدید کا واضح اشارہ نہیں ملا۔",
+      hi: "वाज़ेह नहीं। वीडियो में मदद, प्यास या ख़ुश आमदीद का वाज़ेह इशारा नहीं मिला।"
+    },
+    unclearWord: { en: "(unclear sign)", ur: "(غیر واضح اشارہ)", hi: "(ग़ैर वाज़ेह इशारा)" }
+  };
+
+  var statusText = document.getElementById("pslStatusText");
+  var recordBtn = document.getElementById("pslVideoRecordBtn");
+  var processBtn = document.getElementById("pslVideoProcessBtn");
+  var clearBtn = document.getElementById("pslVideoClearBtn");
+  var upload = document.getElementById("pslVideoUpload");
+  var area = document.getElementById("pslRecordedArea");
+  var player = document.getElementById("pslRecordedVideo");
+  var progressText = document.getElementById("pslProgressText");
+  var voice = window.createVoiceAnswer({ en: "pslAnswerEn", ur: "pslAnswerUr", speak: "pslSpeakBtn",
+    langUr: "pslVoiceUr", langEn: "pslVoiceEn", note: "pslVoiceNote" });
+
+  var recorder = null;
+  var chunks = [];
+  var recordStartedAt = 0;
+  var recordTimer = null;
+  var tickTimer = null;
+  var videoUrl = null;
+  var knownDuration = 0;        // seconds; MediaRecorder clips often report Infinity
+  var loadingVideo = false;
+  var processing = false;
+  var runId = 0;
+  var canvas = document.createElement("canvas");
+
+  function setStatus(message) { statusText.textContent = message; }
+  function setProgress(message) { progressText.textContent = message; }
+
+  function refresh() {
+    var api = window.PSL;
+    var cameraOn = !!(api && api.getStream());
+    var cameraBusy = api ? api.isCameraBusy() : false;
+    var isRecording = !!recorder;
+    var hasVideo = !!videoUrl;
+
+    recordBtn.textContent = isRecording ? "⏹ Stop Recording" : "⏺ Record Video";
+    recordBtn.classList.toggle("rec-on", isRecording);
+    recordBtn.disabled = isRecording ? false : (!cameraOn || cameraBusy || processing || loadingVideo);
+    processBtn.disabled = !hasVideo || isRecording || processing || loadingVideo || cameraBusy;
+    clearBtn.disabled = !hasVideo || isRecording || processing;
+    upload.disabled = isRecording || processing || loadingVideo;
+  }
+
+  // --- Answer + voice ---
+
+  function setAnswer(a) { voice.setAnswer(a); }
+
+  function signWords(key) {
+    var info = (window.PSL_TEMPLATES || {})[key] || {};
+    return {
+      en: info.english || key,
+      ur: info.urdu || key,
+      hi: HINDI[key] || HINDI[(info.english || "").toLowerCase()] || info.english || key
+    };
+  }
+
+  // Build the answer from a list of per-sign outcomes.
+  function answerFromOutcomes(outcomes) {
+    if (!outcomes.length) { return TEXT.noSign; }
+    var anyDetected = outcomes.some(function (o) { return o.status === "detected"; });
+    if (!anyDetected) { return TEXT.uncertain; }
+    var en = [], ur = [], hi = [];
+    outcomes.forEach(function (o) {
+      var w = o.status === "detected" ? signWords(o.sign) : TEXT.unclearWord;
+      en.push(w.en); ur.push(w.ur); hi.push(w.hi);
+    });
+    return { en: en.join(", "), ur: ur.join("، "), hi: hi.join(", ") };
+  }
+
+  // --- Video source (recorded or uploaded) ---
+
+  function clearVideo() {
+    runId++;
+    if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
+    player.pause();
+    player.removeAttribute("src");
+    player.load();
+    area.hidden = true;
+    knownDuration = 0;
+    setProgress("");
+    refresh();
+  }
+
+  function useVideo(blob, durationSec, message) {
+    clearVideo();
+    videoUrl = URL.createObjectURL(blob);
+    knownDuration = durationSec || 0;
+    loadingVideo = true;
+    refresh();
+    var myRun = runId;
+    player.controls = true;
+    player.muted = true;
+    player.onloadeddata = function () {
+      if (myRun !== runId) { return; }
+      loadingVideo = false;
+      player.onloadeddata = player.onerror = null;
+      if (!knownDuration && isFinite(player.duration)) { knownDuration = player.duration; }
+      area.hidden = false;
+      setStatus(message);
+      setProgress("");
+      refresh();
+    };
+    player.onerror = function () {
+      if (myRun !== runId) { return; }
+      loadingVideo = false;
+      player.onloadeddata = player.onerror = null;
+      clearVideo();
+      setStatus("That video could not be opened in this browser. Try an MP4 or WebM video, or record one with Record Video.");
+    };
+    player.src = videoUrl;
+    player.load();
+  }
+
+  upload.addEventListener("change", function () {
+    var file = upload.files[0];
+    upload.value = "";
+    if (!file) { return; }
+    if (file.type && file.type.indexOf("video/") !== 0) {
+      setStatus("That file is not a video. Please choose an MP4 or WebM video.");
+      return;
+    }
+    if (file.size > MAX_UPLOAD_BYTES) {
+      setStatus("That video is very large (over 100 MB). Please choose a shorter video.");
+      return;
+    }
+    setAnswer(null);
+    useVideo(file, 0, "Video loaded. Tap Process Video to check it frame by frame.");
+  });
+
+  // --- Recording ---
+
+  function pickMimeType() {
+    var types = ["video/webm;codecs=vp9", "video/webm;codecs=vp8", "video/webm", "video/mp4;codecs=avc1", "video/mp4"];
+    if (typeof MediaRecorder === "undefined" || !MediaRecorder.isTypeSupported) { return ""; }
+    for (var i = 0; i < types.length; i++) {
+      if (MediaRecorder.isTypeSupported(types[i])) { return types[i]; }
+    }
+    return "";
+  }
+
+  function startRecording() {
+    var stream = window.PSL && window.PSL.getStream();
+    if (!stream || recorder || processing) { return; }
+    if (typeof MediaRecorder === "undefined") {
+      setStatus("This browser cannot record video. Use Record Sign instead, or upload a video.");
+      return;
+    }
+    var mime = pickMimeType();
+    try {
+      recorder = mime ? new MediaRecorder(stream, { mimeType: mime }) : new MediaRecorder(stream);
+    } catch (e) {
+      recorder = null;
+      setStatus("Video recording could not start in this browser. Use Record Sign instead, or upload a video.");
+      return;
+    }
+    clearVideo();
+    setAnswer(null);
+    chunks = [];
+    var rec = recorder;
+    rec.ondataavailable = function (e) { if (e.data && e.data.size) { chunks.push(e.data); } };
+    rec.onstop = function () {
+      var ms = Date.now() - recordStartedAt;
+      clearRecordTimers();
+      recorder = null;
+      window.PSL.setExternalBusy(false);
+      var blob = new Blob(chunks, { type: rec.mimeType || mime || "video/webm" });
+      chunks = [];
+      if (!blob.size) {
+        setStatus("Nothing was recorded. Tap Record Video and try again.");
+        refresh();
+        return;
+      }
+      useVideo(blob, ms / 1000, "Video recorded (" + (ms / 1000).toFixed(1) + " s). Tap Process Video to check it frame by frame.");
+    };
+    recordStartedAt = Date.now();
+    rec.start(250);
+    window.PSL.setExternalBusy(true);
+    setStatus("● Recording video… perform your sign(s). Between two signs, lower your hands fully for a second. Tap Stop Recording when done.");
+    tickTimer = setInterval(function () {
+      var left = Math.ceil((MAX_RECORD_MS - (Date.now() - recordStartedAt)) / 1000);
+      setStatus("● Recording video… " + left + " s left (max 20 s). Between two signs, lower your hands fully for a second. Tap Stop Recording when done.");
+    }, 500);
+    recordTimer = setTimeout(stopRecording, MAX_RECORD_MS);
+    // Prepare the tracker meanwhile, so Process Video starts quickly.
+    window.PSL.prepareTracker().catch(function () {});
+    refresh();
+  }
+
+  function clearRecordTimers() {
+    if (recordTimer) { clearTimeout(recordTimer); recordTimer = null; }
+    if (tickTimer) { clearInterval(tickTimer); tickTimer = null; }
+  }
+
+  function stopRecording() {
+    clearRecordTimers();
+    if (recorder && recorder.state !== "inactive") {
+      try { recorder.stop(); } catch (e) { recorder = null; window.PSL.setExternalBusy(false); refresh(); }
+    }
+  }
+
+  recordBtn.addEventListener("click", function () {
+    if (recorder) { stopRecording(); } else { startRecording(); }
+  });
+
+  // --- Frame-by-frame processing ---
+
+  // Plays the video and calls onSample(time) roughly every SAMPLE_STEP
+  // seconds of video. The video is paused while each frame is analysed,
+  // so every sampled frame is checked, however slow the device is.
+  // (Plays instead of seeking: recorded WebM clips often cannot seek.)
+  function walkFrames(video, myRun, onSample) {
+    return new Promise(function (resolve) {
+      var next = 0;
+      var finished = false;
+      var lastProgressAt = Date.now();
+      var watchdog = setInterval(function () {
+        if (Date.now() - lastProgressAt > 8000) { finish(); }
+      }, 1000);
+      function finish() {
+        if (finished) { return; }
+        finished = true;
+        clearInterval(watchdog);
+        video.onended = null;
+        video.pause();
+        resolve();
+      }
+      function handle(t) {
+        if (finished) { return; }
+        if (myRun !== runId) { finish(); return; }
+        if (t + 0.0001 >= next) {
+          video.pause();
+          lastProgressAt = Date.now();
+          onSample(t).then(function () {
+            lastProgressAt = Date.now();
+            if (myRun !== runId) { finish(); return; }
+            next = t + SAMPLE_STEP;
+            if (video.ended) { finish(); return; }
+            schedule();
+            var p = video.play();
+            if (p && p.catch) { p.catch(function () { finish(); }); }
+          });
+          return;
+        }
+        schedule();
+      }
+      function schedule() {
+        if (typeof video.requestVideoFrameCallback === "function") {
+          video.requestVideoFrameCallback(function (now, meta) { handle(meta.mediaTime); });
+        } else {
+          setTimeout(function () { handle(video.currentTime); }, 30);
+        }
+      }
+      video.onended = function () { setTimeout(finish, 50); };
+      schedule();
+      var p = video.play();
+      if (p && p.catch) { p.catch(function () { finish(); }); }
+    });
+  }
+
+  function rewind(video) {
+    return new Promise(function (resolve) {
+      if (video.currentTime === 0) { resolve(); return; }
+      var done = false;
+      function ok() { if (!done) { done = true; video.removeEventListener("seeked", ok); resolve(); } }
+      video.addEventListener("seeked", ok);
+      setTimeout(ok, 1500);
+      try { video.currentTime = 0; } catch (e) { ok(); }
+    });
+  }
+
+  // Split the tracked frames into separate performances: runs of frames
+  // with a visible hand, allowing short gaps where tracking flickers.
+  function splitPerformances(frames) {
+    var segments = [];
+    var start = -1, lastHand = -1;
+    for (var i = 0; i < frames.length; i++) {
+      if (!frames[i].hand) { continue; }
+      if (start < 0) { start = i; }
+      else if (frames[i].t - frames[lastHand].t > GAP_SECONDS) {
+        segments.push([start, lastHand]);
+        start = i;
+      }
+      lastHand = i;
+    }
+    if (start >= 0) { segments.push([start, lastHand]); }
+    return segments.filter(function (s) { return frames[s[1]].t - frames[s[0]].t >= MIN_SEGMENT_SECONDS; })
+      .map(function (s) { return frames.slice(Math.max(0, s[0] - 1), s[1] + 2); });
+  }
+
+  function processVideo() {
+    if (!videoUrl || processing || recorder) { return; }
+    var api = window.PSL;
+    if (typeof isWebGLAvailable === "function" && !isWebGLAvailable()) {
+      setStatus("This device or browser could not provide the WebGL graphics the sign tracker needs. Try a different browser or device.");
+      return;
+    }
+    processing = true;
+    api.setExternalBusy(true);
+    var myRun = runId;
+    voice.setBusy("Processing…", "جانچ ہو رہی ہے…");
+    setStatus("Loading the sign tracker… (the first time needs internet and can take 10–30 seconds)");
+    setProgress("");
+    player.controls = false;
+
+    var frames = [];
+    var tracker;
+
+    function done(message) {
+      processing = false;
+      api.setExternalBusy(false);
+      player.controls = true;
+      refresh();
+      if (message) { setStatus(message); }
+    }
+
+    api.prepareTracker().then(function (t) {
+      tracker = t;
+      if (myRun !== runId) { return null; }
+      if (typeof tracker.reset === "function") { tracker.reset(); } // no smoothing carried over from the camera
+      return rewind(player);
+    }).then(function () {
+      if (myRun !== runId) { return null; }
+      setStatus("Processing the video frame by frame…");
+      var duration = knownDuration || (isFinite(player.duration) ? player.duration : 0);
+      return walkFrames(player, myRun, function (time) {
+        var w = player.videoWidth, h = player.videoHeight;
+        if (!w || !h) { return Promise.resolve(); }
+        var scale = Math.min(1, PROCESS_WIDTH / w);
+        canvas.width = Math.round(w * scale);
+        canvas.height = Math.round(h * scale);
+        canvas.getContext("2d").drawImage(player, 0, 0, canvas.width, canvas.height);
+        return api.trackImage(tracker, canvas).then(function (frame) {
+          if (frame) { frame.t = time; frames.push(frame); }
+          var pct = duration ? Math.min(100, Math.round(time / duration * 100)) : null;
+          setProgress("Processing frame " + (frames.length) + " at " + time.toFixed(1) + " s" +
+            (pct !== null ? " (" + pct + "%)" : "") + "…");
+        });
+      });
+    }).then(function () {
+      if (myRun !== runId) { done(); return; }
+      var performances = splitPerformances(frames);
+      var outcomes = performances.map(function (seg) { return api.classifyFrames(seg); })
+        .filter(function (o) { return o.status !== "no-sign"; });
+      // One performance where tracking dropped out in the middle can be
+      // split in two; if nothing matched, try the whole video as one sign.
+      if (performances.length > 1 && !outcomes.some(function (o) { return o.status === "detected"; })) {
+        var whole = api.classifyFrames(frames);
+        if (whole.status === "detected") { outcomes = [whole]; }
+      }
+      var a = answerFromOutcomes(outcomes);
+      setAnswer(a);
+      setProgress("Checked " + frames.length + " frames, found " + outcomes.length + " sign performance" + (outcomes.length === 1 ? "" : "s") + ".");
+      var detected = outcomes.filter(function (o) { return o.status === "detected"; }).length;
+      done(detected
+        ? "Done. The answer is written below. Tap 🔊 Speak Answer to hear it in Urdu or English."
+        : "Done, but no sign was clearly recognised. Copy an example video closely, keep your head, shoulders and hands in the picture, and try again.");
+    }).catch(function (error) {
+      if (myRun !== runId) { done(); return; }
+      setAnswer(null);
+      done(error && error.kind === "network"
+        ? "The sign-tracking library could not be downloaded. Check your internet connection and tap Process Video to try again."
+        : "The sign tracker failed to start on this device. Try a different browser or device.");
+    });
+  }
+
+  processBtn.addEventListener("click", processVideo);
+  clearBtn.addEventListener("click", function () {
+    clearVideo();
+    setStatus("Video cleared. Tap Record Video or upload a video.");
+  });
+
+  // --- Hooks from psl.js ---
+
+  if (window.PSL) {
+    window.PSL.on("change", refresh);
+    // Camera stopped (Stop Camera, mode switch, page hidden): finish the
+    // recording with what was captured so far.
+    window.PSL.on("stop", function () { if (recorder) { stopRecording(); } });
+    // A live Record Sign result also becomes the speakable answer.
+    window.PSL.on("result", function (outcome) {
+      if (!outcome) { return; }
+      if (outcome.status === "detected") { setAnswer(answerFromOutcomes([outcome])); }
+      else if (outcome.status === "no-sign") { setAnswer(TEXT.noSign); }
+      else { setAnswer(TEXT.uncertain); }
+    });
+  }
+
+  refresh();
+})();

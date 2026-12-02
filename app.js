@@ -38,7 +38,32 @@ let currentFacingMode = "user"; // "user" = front camera, "environment" = back c
 let inputVersion = 0; // bumped whenever the current input changes
 
 function setStatus(message) { statusText.textContent = message; }
-function setResult(message) { resultText.textContent = message; }
+// Written + spoken answer (English and Urdu), see voice.js.
+const aslVoice = window.createVoiceAnswer({ en: "aslAnswerEn", ur: "aslAnswerUr", speak: "aslSpeakBtn",
+  langUr: "aslVoiceUr", langEn: "aslVoiceEn", note: "aslVoiceNote" });
+// How each letter's name is said: Urdu script, and Hindi script for
+// devices that only have a Hindi voice (same pronunciation).
+const ASL_LETTER_NAMES = {
+  A: { ur: "اے", hi: "ए" }, B: { ur: "بی", hi: "बी" }, L: { ur: "ایل", hi: "एल" },
+  V: { ur: "وی", hi: "वी" }, Y: { ur: "وائی", hi: "वाई" }
+};
+const ASL_ANSWERS = {
+  noHand: { en: "No hand detected.", ur: "کوئی ہاتھ نظر نہیں آیا۔", hi: "कोई हाथ नज़र नहीं आया।" },
+  uncertain: { en: "Uncertain. No clear match for A, B, L, V or Y.",
+               ur: "واضح نہیں۔ اے، بی، ایل، وی یا وائی سے کوئی واضح مماثلت نہیں ملی۔",
+               hi: "वाज़ेह नहीं। ए, बी, एल, वी या वाई से कोई वाज़ेह मुमासिलत नहीं मिली।" }
+};
+function aslLetterAnswer(letter) {
+  const n = ASL_LETTER_NAMES[letter] || { ur: letter, hi: letter };
+  return { en: "Letter " + letter, ur: "حرف " + n.ur, hi: "हर्फ़ " + n.hi };
+}
+
+// Every result change clears the spoken answer unless a new one is given.
+function setResult(message, answer) {
+  resultText.textContent = message;
+  if (answer === "busy") { aslVoice.setBusy("Processing…", "جانچ ہو رہی ہے…"); }
+  else { aslVoice.setAnswer(answer || null); }
+}
 
 // Single place that decides which controls are usable, from the
 // current state. Called after every state change.
@@ -312,7 +337,7 @@ recogniseBtn.addEventListener("click", async function () {
   isRecognising = true;
   refreshControls();
   setStatus("Processing... The first time, this also loads the hand-tracking library from the internet, so it may take several seconds.");
-  setResult("Processing...");
+  setResult("Processing...", "busy");
 
   let outcome;
   try {
@@ -334,13 +359,13 @@ recogniseBtn.addEventListener("click", async function () {
   }
 
   if (outcome.status === "detected") {
-    setResult("Letter " + outcome.letter + " — ASL fingerspelling");
+    setResult("Letter " + outcome.letter + " — ASL fingerspelling", aslLetterAnswer(outcome.letter));
     setStatus("Supported letter detected.");
   } else if (outcome.status === "no-hand") {
-    setResult("No hand detected.");
+    setResult("No hand detected.", ASL_ANSWERS.noHand);
     setStatus("No hand was found in this photo. Show one whole hand clearly, in good light, and try again.");
   } else if (outcome.status === "uncertain") {
-    setResult("Uncertain — no clear match for A, B, L, V or Y.");
+    setResult("Uncertain — no clear match for A, B, L, V or Y.", ASL_ANSWERS.uncertain);
     setStatus("A hand was found, but it does not clearly match one of our five letters. Check the letter shapes in The Five Letters section and try again.");
   } else if (outcome.kind === "network") {
     setResult("Recognition could not be completed.");

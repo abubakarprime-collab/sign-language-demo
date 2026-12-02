@@ -10,12 +10,18 @@
 
   <header>
     <h1>Sign Language Translation Web App</h1>
-    <p>A small demo that recognises a few static hand signs from a photo.</p>
+    <p>A small demo that recognises a few hand signs in your browser.</p>
   </header>
 
   <main>
-    <p class="scope-banner">Student prototype: five ASL fingerspelling letters — A, B, L, V and Y.</p>
+    <p class="scope-banner">Student prototype: five ASL fingerspelling letters — A, B, L, V and Y — plus three PSL everyday signs: Help, Thirsty and Welcome.</p>
 
+    <div class="mode-switch" role="group" aria-label="Choose demo mode">
+      <button type="button" id="modeAslBtn" class="mode-active" aria-pressed="true">ASL Letter Demo</button>
+      <button type="button" id="modePslBtn" aria-pressed="false">PSL Everyday Signs</button>
+    </div>
+
+    <div id="aslMode">
     <section>
       <h2>Try It</h2>
       <p>Upload a photo of one hand, or use your camera, then tap <strong>Recognise Sign</strong>.</p>
@@ -25,7 +31,7 @@
       <input type="file" id="imageUpload" accept="image/*">
 
       <div class="preview-area">
-        <video id="cameraVideo" autoplay playsinline hidden></video>
+        <video id="cameraVideo" autoplay muted playsinline hidden></video>
         <img id="previewImage" alt="Preview of the uploaded or captured hand sign photo" hidden>
         <p id="noImageText">Your photo will appear here.</p>
       </div>
@@ -34,6 +40,19 @@
 
       <div class="result-box">
         <p><strong>Result:</strong> <span id="resultText" aria-live="polite">No image processed yet.</span></p>
+      </div>
+
+      <div class="result-box answer-box">
+        <p><strong>Answer:</strong> <span id="aslAnswerEn">No answer yet.</span></p>
+        <p class="urdu" lang="ur" dir="rtl"><strong>جواب:</strong> <span id="aslAnswerUr">ابھی کوئی جواب نہیں</span></p>
+        <div class="voice-row">
+          <span class="lang-toggle" role="group" aria-label="Voice language">
+            <button type="button" id="aslVoiceUr" class="lang-btn mode-active" aria-pressed="true">اردو</button>
+            <button type="button" id="aslVoiceEn" class="lang-btn" aria-pressed="false">English</button>
+          </span>
+          <button type="button" id="aslSpeakBtn" disabled>🔊 Speak Answer</button>
+        </div>
+        <p id="aslVoiceNote" class="note"></p>
       </div>
 
       <div class="button-row">
@@ -45,7 +64,7 @@
         <button type="button" id="stopCameraBtn" disabled>Stop Camera</button>
       </div>
 
-      <p class="note">Your photos stay on this device and are processed in your browser. No microphone is used. The hand-tracking library loads from the internet the first time you click Recognise Sign.</p>
+      <p class="note">Your photos stay on this device and are processed in your browser. No microphone is used. The voice answer uses your device's own text-to-speech voices. The hand-tracking library loads from the internet the first time you click Recognise Sign.</p>
       <p class="note">Opening this page from inside another app (like WhatsApp or Instagram)? If the camera does not start, open this same link in Chrome (Android) or Safari (iPhone) instead.</p>
     </section>
 
@@ -78,11 +97,90 @@
 
       <p class="attribution">Letter illustrations by wpclipart.com, via Wikimedia Commons (public domain). Letter shapes follow the ASL University (Lifeprint) fingerspelling chart.</p>
     </section>
+    </div>
+
+    <div id="pslMode" hidden>
+    <section>
+      <h2>PSL Everyday Signs</h2>
+      <p>These Pakistan Sign Language signs are <strong>movements</strong>, so this mode uses your camera for a few seconds instead of a photo. Tap <strong>Record Sign</strong> and perform <strong>one</strong> sign.</p>
+      <p id="pslStatusText" role="status">Tap Start Camera, then Record Sign while you perform one sign.</p>
+
+      <div class="preview-area">
+        <video id="pslVideo" autoplay muted playsinline hidden></video>
+        <p id="pslNoVideoText">Stand back so your head, shoulders and hands are all visible, like the example videos below.</p>
+      </div>
+
+      <div class="result-box">
+        <p><strong>Result:</strong> <span id="pslResultText" aria-live="polite">No sign processed yet.</span></p>
+      </div>
+
+      <div class="button-row">
+        <button type="button" id="pslStartBtn">Start Camera</button>
+        <button type="button" id="pslSwitchBtn" disabled>Switch Camera</button>
+        <button type="button" id="pslRecordBtn" disabled>Record Sign</button>
+        <button type="button" id="pslStopBtn" disabled>Stop Camera</button>
+      </div>
+
+      <h3>Record a Video, then Process It</h3>
+      <p>Tap <strong>Record Video</strong> (the camera must be on), perform one or more of the signs, then tap <strong>Stop Recording</strong>. You can also upload a short video. Then tap <strong>Process Video</strong>: the app checks the video frame by frame and writes the answer below.</p>
+
+      <div class="button-row">
+        <button type="button" id="pslVideoRecordBtn" disabled>Record Video</button>
+        <button type="button" id="pslVideoProcessBtn" disabled>Process Video</button>
+        <button type="button" id="pslVideoClearBtn" disabled>Clear Video</button>
+      </div>
+      <label for="pslVideoUpload"><strong>Or upload a video</strong></label><br>
+      <input type="file" id="pslVideoUpload" accept="video/*">
+
+      <div class="preview-area" id="pslRecordedArea" hidden>
+        <video id="pslRecordedVideo" controls playsinline muted></video>
+        <p id="pslProgressText" class="note" role="status"></p>
+      </div>
+
+      <div class="result-box answer-box">
+        <p><strong>Answer:</strong> <span id="pslAnswerEn" aria-live="polite">No answer yet.</span></p>
+        <p class="urdu" lang="ur" dir="rtl"><strong>جواب:</strong> <span id="pslAnswerUr">ابھی کوئی جواب نہیں</span></p>
+        <div class="voice-row">
+          <span class="lang-toggle" role="group" aria-label="Voice language">
+            <button type="button" id="pslVoiceUr" class="lang-btn mode-active" aria-pressed="true">اردو</button>
+            <button type="button" id="pslVoiceEn" class="lang-btn" aria-pressed="false">English</button>
+          </span>
+          <button type="button" id="pslSpeakBtn" disabled>🔊 Speak Answer</button>
+        </div>
+        <p id="pslVoiceNote" class="note"></p>
+      </div>
+
+      <p class="note">Your video is processed in your browser and is never stored or sent anywhere — only hand and body landmark numbers are compared, on this device. A recorded video stays in this page's memory only, and is gone when you clear it or close the page. No microphone is used. The voice answer uses your device's own text-to-speech voices. The sign-tracking library for this mode loads from the internet the first time you use it, and this mode needs a reasonably modern phone or computer.</p>
+      <p class="note">Opening this page from inside another app (like WhatsApp or Instagram)? If the camera does not start, open this same link in Chrome (Android) or Safari (iPhone) instead.</p>
+    </section>
+
+    <section>
+      <h2>The Three Signs</h2>
+      <p>Watch an example, then copy it. These clips are the reference performances our recognition compares against — watching one is <em>not</em> a recognition result.</p>
+
+      <div class="sign-gallery">
+        <figure>
+          <video src="psl-help.mp4" poster="psl-help.jpg" controls loop muted playsinline aria-label="Reference video: the Pakistan Sign Language sign for Help, performed by a signer from the Hamza Foundation Academy for the Deaf dictionary recordings"></video>
+          <figcaption><strong>Help</strong> (مدد)<br>Raise both hands to the sides of your face, fingers pinched as if holding something small. Hold a moment, then lower your hands.</figcaption>
+        </figure>
+        <figure>
+          <video src="psl-thirst.mp4" poster="psl-thirst.jpg" controls loop muted playsinline aria-label="Reference video: the Pakistan Sign Language sign for Thirsty, performed by a signer from the Hamza Foundation Academy for the Deaf dictionary recordings"></video>
+          <figcaption><strong>Thirsty</strong> (پیاس) — needs water<br>With one hand: touch your mouth briefly, then move your open hand down to your throat, fingers spread, and rest it there a moment. Then lower your hand.</figcaption>
+        </figure>
+        <figure>
+          <video src="psl-welcome.mp4" poster="psl-welcome.jpg" controls loop muted playsinline aria-label="Reference video: the Pakistan Sign Language sign for Welcome, performed by a signer from the Hamza Foundation Academy for the Deaf dictionary recordings"></video>
+          <figcaption><strong>Welcome</strong> (خوش آمدید)<br>Hold both hands open with palms facing up, sweep them out and back in toward your waist in a welcoming gesture, then lower them.</figcaption>
+        </figure>
+      </div>
+
+      <p class="attribution">Reference videos and recognition templates: Pakistan Sign Language dictionary recordings from Hamza Foundation Academy for the Deaf, Lahore, via the sign-language-datasets project (Mudassar Iqbal), licensed CC BY 4.0. One reference performer per sign.</p>
+    </section>
+    </div>
 
     <section>
       <h2>About This Demo</h2>
       <p>
-        This demo recognises one static letter from one photo. When you tap Recognise Sign,
+        The ASL mode recognises one static letter from one photo. When you tap Recognise Sign,
         Google's MediaPipe Hands library — running inside your browser — finds 21 landmarks
         (points) on the hand in the photo. Our own pattern rules then check which fingers are
         raised or folded and where the thumb is, and match that pattern to one of the five
@@ -90,21 +188,40 @@
         says "Uncertain" instead of guessing.
       </p>
       <p>
-        We did not train our own sign-language model, and no dataset of hand photos was
-        collected. Photos are processed on your device and are never uploaded to a server
-        by this app.
+        The PSL mode works differently, because these signs are movements. MediaPipe Holistic
+        tracks your body and hands for a few seconds while you sign. The app normalises that
+        movement sequence and compares it (using a technique called dynamic time warping)
+        against reference sequences recorded by a signer at Hamza Foundation Academy for the
+        Deaf, Lahore. The closest reference is shown only when the match is clear; movement
+        that better matches a different PSL sign, or no sign clearly, is reported as
+        "Uncertain" instead of being mislabelled.
       </p>
-      <p>Support for Pakistan Sign Language (PSL) is a future goal of this project.</p>
+      <p>
+        You can also record a video (or upload one) and tap Process Video. The app then
+        checks the video frame by frame with the same tracker, splits it into separate sign
+        performances wherever your hands go down, and matches each one. The answer is written
+        in English and Urdu, and the Speak Answer button reads it aloud in Urdu or English using
+        your device's built-in voices. This works for ASL letter results too.
+      </p>
+      <p>
+        We did not train our own sign-language model, and no dataset of hand photos was
+        collected by us. Photos and video are processed on your device and are never
+        uploaded to a server by this app.
+      </p>
     </section>
 
     <section>
       <h2>Limitations</h2>
       <p>
-        This is a student concept demo. It recognises only the five ASL fingerspelling
-        letters listed above, from a single photo of one hand. It does not recognise other
-        letters, moving signs, Pakistan Sign Language, or complete signed sentences yet.
-        It needs an internet connection the first time it loads the hand-tracking library,
-        and it needs a reasonably clear, well-lit photo with the whole hand in frame.
+        This is a student concept demo. The ASL mode recognises only the five letters listed
+        above, from a single photo of one hand. The PSL mode recognises only the three signs
+        listed above, each compared against <strong>one</strong> reference performer, so it
+        works best when you copy the example videos closely; other people signing in their
+        own style may be reported as "Uncertain". Our PSL sign selection has not yet been
+        checked by a fluent PSL signer, and PSL has regional variations. The demo does not
+        recognise other signs or complete signed sentences. It needs an internet connection
+        the first time it loads its tracking libraries, and clear, well-lit video with your
+        head, shoulders and hands in frame.
       </p>
     </section>
 
@@ -121,7 +238,20 @@
   </main>
 
   <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js" crossorigin="anonymous"></script>
+  <script src="voice.js"></script>
   <script src="recognition.js"></script>
   <script src="app.js"></script>
+  <script src="psl-templates.js"></script>
+  <script src="psl-matcher.js"></script>
+  <script src="psl.js"></script>
+  <script src="psl-video.js"></script>
+  <script>
+    // Offline support: works only on https:// (GitHub Pages) or localhost.
+    if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1")) {
+      window.addEventListener("load", function () {
+        navigator.serviceWorker.register("sw.js").catch(function () {});
+      });
+    }
+  </script>
 </body>
 </html>

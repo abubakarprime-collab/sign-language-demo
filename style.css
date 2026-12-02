@@ -224,3 +224,73 @@ input[type="file"] {
   font-size: 0.85rem;
   color: #555555;
 }
+
+/* --- v3 additions: mode switch + PSL sign gallery --- */
+.mode-switch {
+  display: flex;
+  gap: 10px;
+  margin: 0 0 16px 0;
+}
+.mode-switch button {
+  flex: 1;
+  min-height: 44px;
+  font-weight: bold;
+  cursor: pointer;
+}
+.mode-switch button.mode-active {
+  background-color: #0f766e;
+  color: #ffffff;
+  border-color: #0f766e;
+}
+.sign-gallery {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.sign-gallery figure {
+  flex: 1 1 220px;
+  margin: 0;
+  text-align: center;
+}
+.sign-gallery video {
+  width: 100%;
+  max-width: 320px;
+  border-radius: 8px;
+  background: #000000;
+}
+.sign-gallery figcaption {
+  margin-top: 8px;
+  text-align: left;
+}
+
+/* --- v4: video recording + spoken answers --- */
+section h3 { color: #0f766e; margin: 20px 0 6px 0; }
+.answer-box .urdu {
+  font-family: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", Tahoma, Arial, sans-serif;
+  font-size: 1.3rem;
+  line-height: 2.2;
+  margin-top: 4px;
+}
+.answer-box #pslAnswerEn, .answer-box #aslAnswerEn,
+.answer-box #pslAnswerUr, .answer-box #aslAnswerUr { font-weight: bold; }
+.voice-row, .lang-toggle {
+  background-color: transparent;
+  border: none;
+  padding: 0;
+  margin: 10px 0 0 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+.lang-toggle { display: inline-flex; margin: 0; }
+.lang-btn {
+  background-color: #ffffff;
+  color: #0f766e;
+  border: 2px solid #0f766e;
+}
+.lang-btn.mode-active { background-color: #0f766e; color: #ffffff; }
+.answer-box .note { font-size: 0.85rem; margin-top: 6px; }
+button.rec-on { background-color: #b91c1c; }
+#pslRecordedArea { padding: 8px; }
+#pslRecordedArea p { margin: 6px 0 0 0; }
