@@ -84,7 +84,8 @@
 
   // --- Answer + voice ---
 
-  function setAnswer(a) { voice.setAnswer(a); }
+  // speakIt: read the answer aloud right away (Urdu by default).
+  function setAnswer(a, speakIt) { voice.setAnswer(a); if (a && speakIt) { voice.speakNow(); } }
 
   function signWords(key) {
     var info = (window.PSL_TEMPLATES || {})[key] || {};
@@ -466,7 +467,7 @@
       }
       window.__pslLastOutcomes = outcomes; // for debugging in the browser console
       var a = answerFromOutcomes(outcomes);
-      setAnswer(a);
+      setAnswer(a, true);
       setProgress("Analysed " + analysed + " frames one by one: body found in " + withBody + ", a hand in " + withHand + ". Found " + outcomes.length + " sign performance" + (outcomes.length === 1 ? "" : "s") + ".");
       var detected = outcomes.filter(function (o) { return o.status === "detected"; }).length;
       done(detected
@@ -499,9 +500,8 @@
     // A live Record Sign result also becomes the speakable answer.
     window.PSL.on("result", function (outcome) {
       if (!outcome) { return; }
-      if (outcome.status === "detected") { setAnswer(answerFromOutcomes([outcome])); }
-      else if (outcome.status === "no-sign") { setAnswer(TEXT.noSign); }
-      else { setAnswer(answerFromOutcomes([outcome])); }
+      if (outcome.status === "no-sign") { setAnswer(TEXT.noSign, true); }
+      else { setAnswer(answerFromOutcomes([outcome]), true); }
     });
   }
 

@@ -62,7 +62,10 @@ function aslLetterAnswer(letter) {
 function setResult(message, answer) {
   resultText.textContent = message;
   if (answer === "busy") { aslVoice.setBusy("Processing…", "جانچ ہو رہی ہے…"); }
-  else { aslVoice.setAnswer(answer || null); }
+  else {
+    aslVoice.setAnswer(answer || null);
+    if (answer) { aslVoice.speakNow(); } // a new result is read aloud right away (Urdu by default)
+  }
 }
 
 // Single place that decides which controls are usable, from the

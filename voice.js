@@ -12,6 +12,7 @@
 (function () {
   var hasTTS = "speechSynthesis" in window && typeof SpeechSynthesisUtterance !== "undefined";
   var current = null; // the control that is speaking now
+  var VOLUME = 0.8;    // medium-loud: not too high, not too low (0 to 1, relative to the device volume)
   if (hasTTS) { window.speechSynthesis.getVoices(); } // starts loading the voice list
 
   function voicesFor(prefix) {
@@ -55,10 +56,10 @@
       noteEl.textContent = "";
     }
 
-    function speak() {
+    function speak(force) {
       if (!answer || !hasTTS) { return; }
       var synth = window.speechSynthesis;
-      if (speaking) { synth.cancel(); return; }
+      if (speaking && !force) { synth.cancel(); return; }
       synth.cancel();
       var text, uLang, voice = null, note = "";
       if (lang === "en") {
@@ -81,6 +82,7 @@
       u.lang = uLang;
       if (voice) { u.voice = voice; }
       u.rate = 0.9;
+      u.volume = VOLUME;
       u.onstart = function () { speaking = true; current = api; setLabel(); };
       u.onend = u.onerror = function () { speaking = false; setLabel(); };
       noteEl.textContent = note;
@@ -103,10 +105,21 @@
         urEl.textContent = ur;
         speakBtn.disabled = true;
       },
+      // Speaks the current answer right away (used when a result is ready),
+      // in the selected language: Urdu unless English was chosen.
+      speakNow: function () {
+        if (!answer || !hasTTS) { return; }
+        if (window.speechSynthesis.getVoices().length) { speak(true); return; }
+        // The voice list loads late in some browsers: wait for it briefly.
+        var started = false;
+        function go() { if (!started) { started = true; window.speechSynthesis.removeEventListener("voiceschanged", go); speak(true); } }
+        window.speechSynthesis.addEventListener("voiceschanged", go);
+        setTimeout(go, 1000);
+      },
       stop: stop
     };
 
-    speakBtn.addEventListener("click", speak);
+    speakBtn.addEventListener("click", function () { speak(false); });
     urBtn.addEventListener("click", function () { setLang("ur"); });
     enBtn.addEventListener("click", function () { setLang("en"); });
     setLang("ur");
