@@ -395,7 +395,10 @@
       frameHook = function (results) {
         if (done) { return; }
         done = true;
-        resolve(normaliseFrame(results));
+        var f = normaliseFrame(results);
+        // Raw points (0..1 image coordinates), so the page can draw them.
+        var points = { pose: results.poseLandmarks || null, left: results.leftHandLandmarks || null, right: results.rightHandLandmarks || null };
+        resolve(f ? Object.assign(f, { points: points }) : { none: true, points: points });
       };
       sendBusy = true;
       Promise.resolve().then(function () { return tracker.send({ image: image }); })

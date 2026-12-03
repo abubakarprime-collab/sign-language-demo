@@ -19,6 +19,7 @@
   var SAMPLE_STEP = 0.04;               // seconds of video between analysed frames (25 per second)
   var GAP_SECONDS = 0.5;                // hands lost for longer than this = next sign
   var MIN_SEGMENT_SECONDS = 0.5;        // shorter hand movements are ignored
+  var CLOSEST_MAX = 0.6;                // above this, not even a rough match (clear match: below 0.30)
   var PROCESS_WIDTH = 640;              // frames are scaled down to this width
 
   // Hindi-script spelling of the same spoken words, used only when a
@@ -46,6 +47,7 @@
   var upload = document.getElementById("pslVideoUpload");
   var area = document.getElementById("pslRecordedArea");
   var player = document.getElementById("pslRecordedVideo");
+  var frameView = document.getElementById("pslFrameView");
   var progressText = document.getElementById("pslProgressText");
   var voice = window.createVoiceAnswer({ en: "pslAnswerEn", ur: "pslAnswerUr", speak: "pslSpeakBtn",
     langUr: "pslVoiceUr", langEn: "pslVoiceEn", note: "pslVoiceNote" });
@@ -93,15 +95,47 @@
     };
   }
 
-  // Build the answer from a list of per-sign outcomes.
+  // The closest supported sign of an uncertain outcome, if it is at
+  // least roughly similar (score below CLOSEST_MAX); otherwise null.
+  function closestSign(o) {
+    if (!o || !o.scores) { return null; }
+    var best = null;
+    Object.keys(o.scores).forEach(function (k) {
+      if (best === null || o.scores[k] < o.scores[best]) { best = k; }
+    });
+    return (best !== null && o.scores[best] < CLOSEST_MAX) ? best : null;
+  }
+
+  function closestAnswer(key) {
+    var w = signWords(key);
+    return {
+      en: "Closest match: " + w.en + " (not fully sure)",
+      ur: "قریب ترین اشارہ: " + w.ur + " (پوری طرح یقینی نہیں)",
+      hi: "क़रीब-तरीन इशारा: " + w.hi + " (पूरी तरह यक़ीनी नहीं)",
+      closest: true
+    };
+  }
+
+  // Build the answer from a list of per-sign outcomes. A clear match is
+  // shown as the sign; an unclear one as its closest sign, marked as
+  // not fully sure; nothing similar at all as "Uncertain".
   function answerFromOutcomes(outcomes) {
     if (!outcomes.length) { return TEXT.noSign; }
     var anyDetected = outcomes.some(function (o) { return o.status === "detected"; });
-    if (!anyDetected) { return TEXT.uncertain; }
+    if (!anyDetected) {
+      var bestO = null, bestKey = null;
+      outcomes.forEach(function (o) {
+        var k = closestSign(o);
+        if (k && (!bestO || o.scores[k] < bestO.scores[bestKey])) { bestO = o; bestKey = k; }
+      });
+      return bestKey ? closestAnswer(bestKey) : TEXT.uncertain;
+    }
     var en = [], ur = [], hi = [];
     outcomes.forEach(function (o) {
-      var w = o.status === "detected" ? signWords(o.sign) : TEXT.unclearWord;
-      en.push(w.en); ur.push(w.ur); hi.push(w.hi);
+      var k = o.status === "detected" ? o.sign : closestSign(o);
+      var w = k ? signWords(k) : TEXT.unclearWord;
+      var mark = (o.status === "detected" || !k) ? "" : " (?)";
+      en.push(w.en + mark); ur.push(w.ur + mark); hi.push(w.hi + mark);
     });
     return { en: en.join(", "), ur: ur.join("، "), hi: hi.join(", ") };
   }
@@ -296,6 +330,36 @@
     });
   }
 
+  // Show the analysed frame with the tracked points drawn on it, so you
+  // can see the video being checked frame by frame.
+  var POSE_LINES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24]];
+  var HAND_LINES = [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[5,9],[9,10],[10,11],[11,12],
+    [9,13],[13,14],[14,15],[15,16],[13,17],[17,18],[18,19],[19,20],[0,17]];
+  function drawFrameView(points) {
+    if (frameView.hidden) { frameView.hidden = false; player.hidden = true; }
+    frameView.width = canvas.width;
+    frameView.height = canvas.height;
+    var c = frameView.getContext("2d");
+    c.drawImage(canvas, 0, 0);
+    var W = canvas.width, H = canvas.height;
+    function lines(lm, pairs, color) {
+      if (!lm) { return; }
+      c.strokeStyle = color; c.lineWidth = 3; c.beginPath();
+      pairs.forEach(function (p) {
+        if (!lm[p[0]] || !lm[p[1]]) { return; }
+        c.moveTo(lm[p[0]].x * W, lm[p[0]].y * H); c.lineTo(lm[p[1]].x * W, lm[p[1]].y * H);
+      });
+      c.stroke();
+      c.fillStyle = color;
+      lm.forEach(function (p) { c.beginPath(); c.arc(p.x * W, p.y * H, 3, 0, 6.3); c.fill(); });
+    }
+    if (points) {
+      lines(points.pose ? points.pose.slice(0, 25) : null, POSE_LINES, "#ffffff");
+      lines(points.left, HAND_LINES, "#22c55e");
+      lines(points.right, HAND_LINES, "#f59e0b");
+    }
+  }
+
   function rewind(video) {
     return new Promise(function (resolve) {
       if (video.currentTime === 0) { resolve(); return; }
@@ -342,12 +406,15 @@
     player.controls = false;
 
     var frames = [];
+    var analysed = 0, withBody = 0, withHand = 0;
     var tracker;
 
     function done(message) {
       processing = false;
       api.setExternalBusy(false);
       player.controls = true;
+      frameView.hidden = true;
+      player.hidden = false;
       refresh();
       if (message) { setStatus(message); }
     }
@@ -369,10 +436,20 @@
         canvas.height = Math.round(h * scale);
         canvas.getContext("2d").drawImage(player, 0, 0, canvas.width, canvas.height);
         return api.trackImage(tracker, canvas).then(function (frame) {
-          if (frame) { frame.t = time; frames.push(frame); }
+          analysed++;
+          if (frame) { drawFrameView(frame.points); }
+          if (frame && !frame.none) {
+            withBody++;
+            if (frame.hand) { withHand++; }
+            frame.t = time;
+            delete frame.points;
+            delete frame.none;
+            frames.push(frame);
+          }
           var pct = duration ? Math.min(100, Math.round(time / duration * 100)) : null;
-          setProgress("Processing frame " + (frames.length) + " at " + time.toFixed(1) + " s" +
-            (pct !== null ? " (" + pct + "%)" : "") + "…");
+          setProgress("Analysing frame " + analysed + " (" + time.toFixed(2) + " s" +
+            (pct !== null ? ", " + pct + "%" : "") + "): " +
+            (frame && !frame.none ? (frame.hand ? "body and hand found" : "body found, no hand") : "no body found") + ".");
         });
       });
     }).then(function () {
@@ -385,14 +462,18 @@
       if (performances.length > 1 && !outcomes.some(function (o) { return o.status === "detected"; })) {
         var whole = api.classifyFrames(frames);
         if (whole.status === "detected") { outcomes = [whole]; }
+        else if (whole.status !== "no-sign") { outcomes = outcomes.concat([whole]); }
       }
+      window.__pslLastOutcomes = outcomes; // for debugging in the browser console
       var a = answerFromOutcomes(outcomes);
       setAnswer(a);
-      setProgress("Checked " + frames.length + " frames, found " + outcomes.length + " sign performance" + (outcomes.length === 1 ? "" : "s") + ".");
+      setProgress("Analysed " + analysed + " frames one by one: body found in " + withBody + ", a hand in " + withHand + ". Found " + outcomes.length + " sign performance" + (outcomes.length === 1 ? "" : "s") + ".");
       var detected = outcomes.filter(function (o) { return o.status === "detected"; }).length;
       done(detected
         ? "Done. The answer is written below. Tap 🔊 Speak Answer to hear it in Urdu or English."
-        : "Done, but no sign was clearly recognised. Copy an example video closely, keep your head, shoulders and hands in the picture, and try again.");
+        : a.closest
+          ? "Done. No sign matched clearly, so the closest sign is shown. For a sure match, copy the example video closely: same speed, whole movement, hands down at the end."
+          : "Done, but no sign was recognised. Copy an example video closely, keep your head, shoulders and hands in the picture, and try again.");
     }).catch(function (error) {
       if (myRun !== runId) { done(); return; }
       setAnswer(null);
@@ -420,7 +501,7 @@
       if (!outcome) { return; }
       if (outcome.status === "detected") { setAnswer(answerFromOutcomes([outcome])); }
       else if (outcome.status === "no-sign") { setAnswer(TEXT.noSign); }
-      else { setAnswer(TEXT.uncertain); }
+      else { setAnswer(answerFromOutcomes([outcome])); }
     });
   }
 

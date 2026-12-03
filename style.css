@@ -295,6 +295,8 @@ button.rec-on { background-color: #b91c1c; }
 #pslRecordedArea { padding: 8px; }
 #pslRecordedArea p { margin: 6px 0 0 0; }
 
+#pslFrameView { display: block; max-width: 100%; max-height: 320px; margin: 0 auto; border-radius: 6px; }
+
 /* Urdu and English voice buttons: same size */
 .lang-toggle .lang-btn {
   width: 96px;
