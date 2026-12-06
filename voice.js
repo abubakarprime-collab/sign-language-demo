@@ -41,8 +41,10 @@
     var answer = null;
     var lang = "ur";
     var speaking = false;
+    var speakTurn = 0;
 
     function stop() {
+      speakTurn++;
       if (speaking && hasTTS) { window.speechSynthesis.cancel(); }
     }
     function setLabel() { speakBtn.textContent = speaking ? "⏹ Stop Voice" : "🔊 Speak Answer"; }
@@ -56,7 +58,11 @@
       noteEl.textContent = "";
     }
 
+    // A speech failure must never break recognition: catch everything.
     function speak(force) {
+      try { speakInner(force); } catch (e) { speaking = false; setLabel(); }
+    }
+    function speakInner(force) {
       if (!answer || !hasTTS) { return; }
       var synth = window.speechSynthesis;
       if (speaking && !force) { synth.cancel(); return; }
@@ -73,6 +79,12 @@
           voice = voicesFor("hi")[0];
           text = answer.hi; uLang = voice.lang;
           note = "This device has no Urdu voice installed, so a Hindi voice reads the same Urdu words. For a real Urdu voice, add Urdu in your device's text-to-speech settings.";
+        } else if (voicesFor("en")[0]) {
+          // No Urdu or Hindi voice: read it in English so the answer is
+          // always heard, instead of silence.
+          voice = voicesFor("en")[0];
+          text = answer.en; uLang = voice.lang;
+          note = "No Urdu voice on this device, so the answer was read in English. To hear Urdu, add Urdu in the computer's or phone's text-to-speech settings.";
         } else {
           text = answer.ur; uLang = "ur-PK";
           note = "This device may not have an Urdu voice installed. If you hear nothing, add Urdu in your phone's or computer's text-to-speech settings, or switch to English.";
@@ -80,13 +92,19 @@
       }
       var u = new SpeechSynthesisUtterance(text);
       u.lang = uLang;
-      if (voice) { u.voice = voice; }
+      if (voice) { try { u.voice = voice; } catch (e) {} }
       u.rate = 0.9;
       u.volume = VOLUME;
       u.onstart = function () { speaking = true; current = api; setLabel(); };
       u.onend = u.onerror = function () { speaking = false; setLabel(); };
       noteEl.textContent = note;
-      synth.speak(u);
+      // Chrome can silently drop a speak() that follows cancel() at once,
+      // so wait a moment, and un-pause the engine in case it got stuck.
+      var myTurn = ++speakTurn;
+      setTimeout(function () {
+        if (myTurn !== speakTurn || answer === null) { return; }
+        try { synth.resume(); synth.speak(u); } catch (e) { speaking = false; setLabel(); }
+      }, 120);
     }
 
     var api = {

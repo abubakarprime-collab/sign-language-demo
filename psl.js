@@ -382,7 +382,7 @@
     if (outcome.status === "detected") {
       var info = window.PSL_TEMPLATES[outcome.sign];
       setResult("PSL sign: " + info.english + " (" + info.urdu + ")");
-      setStatus("Sign recognised. Tap Record Sign to try another.");
+      setStatus("Sign recognised and read aloud. Tap Record Sign to try another.");
     } else if (outcome.reason === "other-sign") {
       setResult("Uncertain — that looked like a different sign.");
       setStatus("That movement matched a different Pakistan Sign Language sign more closely. This demo only knows Help, Thirsty and Welcome — try one of those.");

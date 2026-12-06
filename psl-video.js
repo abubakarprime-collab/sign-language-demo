@@ -494,7 +494,7 @@
       setProgress("Analysed " + analysed + " frames one by one: body found in " + withBody + ", a hand in " + withHand + ". Found " + outcomes.length + " sign performance" + (outcomes.length === 1 ? "" : "s") + ".");
       var detected = outcomes.filter(function (o) { return o.status === "detected"; }).length;
       done(detected
-        ? "Done. The answer is in the answer card. Tap 🔊 Speak Answer to hear it in Urdu or English."
+        ? "Done. The answer is shown and read aloud. Tap 🔊 Speak Answer to hear it again."
         : a.closest
           ? "Done. No sign matched clearly, so the closest sign is shown. For a sure match, copy the example video closely: same speed, whole movement, hands down at the end."
           : "Done, but no sign was recognised. Copy an example video closely, keep your head, shoulders and hands in the picture, and try again.");
