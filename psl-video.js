@@ -80,12 +80,22 @@
     processBtn.disabled = !hasVideo || isRecording || processing || loadingVideo || cameraBusy;
     clearBtn.disabled = !hasVideo || isRecording || processing;
     upload.disabled = isRecording || processing || loadingVideo;
+    var busyAll = isRecording || processing || loadingVideo || cameraBusy;
+    Array.prototype.forEach.call(document.querySelectorAll(".sample-btn"), function (b) { b.disabled = busyAll; });
   }
 
   // --- Answer + voice ---
 
   // speakIt: read the answer aloud right away (Urdu by default).
-  function setAnswer(a, speakIt) { voice.setAnswer(a); if (a && speakIt) { voice.speakNow(); } }
+  var answerCard = document.getElementById("pslAnswerCard");
+  function setAnswer(a, speakIt) {
+    answerCard.setAttribute("data-sample", a && a.sampleLabel ? "1" : "0");
+    voice.setAnswer(a);
+    if (a && speakIt) { voice.speakNow(); }
+  }
+  function stageSet(state, opts) { if (window.PSLStage) { window.PSLStage.set(state, opts); } }
+  function stageProgress(pct) { if (window.PSLStage && window.PSLStage.progress) { window.PSLStage.progress(pct); } }
+  var sampleKey = null;   // set while a bundled sample clip is being run
 
   function signWords(key) {
     var info = (window.PSL_TEMPLATES || {})[key] || {};
@@ -145,7 +155,11 @@
 
   function clearVideo() {
     runId++;
-    if (videoUrl) { URL.revokeObjectURL(videoUrl); videoUrl = null; }
+    if (videoUrl) { if (videoUrl.indexOf("blob:") === 0) { URL.revokeObjectURL(videoUrl); } videoUrl = null; }
+    frameView.hidden = true;
+    player.hidden = false;
+    player.loop = false;
+    stageSet("idle");
     player.pause();
     player.removeAttribute("src");
     player.load();
@@ -155,9 +169,11 @@
     refresh();
   }
 
-  function useVideo(blob, durationSec, message) {
+  // source: a Blob (recorded / uploaded) or a URL string (bundled sample clip).
+  function useVideo(source, durationSec, message, onReady) {
     clearVideo();
-    videoUrl = URL.createObjectURL(blob);
+    sampleKey = null;
+    videoUrl = typeof source === "string" ? source : URL.createObjectURL(source);
     knownDuration = durationSec || 0;
     loadingVideo = true;
     refresh();
@@ -173,6 +189,7 @@
       setStatus(message);
       setProgress("");
       refresh();
+      if (onReady) { onReady(); }
     };
     player.onerror = function () {
       if (myRun !== runId) { return; }
@@ -236,6 +253,7 @@
       var ms = Date.now() - recordStartedAt;
       clearRecordTimers();
       recorder = null;
+      stageSet("idle");
       window.PSL.setExternalBusy(false);
       var blob = new Blob(chunks, { type: rec.mimeType || mime || "video/webm" });
       chunks = [];
@@ -249,6 +267,7 @@
     recordStartedAt = Date.now();
     rec.start(250);
     window.PSL.setExternalBusy(true);
+    stageSet("recording", { label: "Recording video", durationMs: MAX_RECORD_MS });
     setStatus("● Recording video… perform your sign(s). Between two signs, lower your hands fully for a second. Tap Stop Recording when done.");
     tickTimer = setInterval(function () {
       var left = Math.ceil((MAX_RECORD_MS - (Date.now() - recordStartedAt)) / 1000);
@@ -402,8 +421,9 @@
     api.setExternalBusy(true);
     var myRun = runId;
     voice.setBusy("Processing…", "جانچ ہو رہی ہے…");
-    setStatus("Loading the sign tracker… (the first time needs internet and can take 10–30 seconds)");
+    setStatus("Loading the sign tracker… (first time only, a few seconds)");
     setProgress("");
+    stageSet("processing", { label: "Loading sign tracker…" });
     player.controls = false;
 
     var frames = [];
@@ -412,6 +432,7 @@
 
     function done(message) {
       processing = false;
+      stageSet("idle");
       api.setExternalBusy(false);
       player.controls = true;
       frameView.hidden = true;
@@ -428,6 +449,7 @@
     }).then(function () {
       if (myRun !== runId) { return null; }
       setStatus("Processing the video frame by frame…");
+      stageSet("processing", { label: "Analysing frame by frame" });
       var duration = knownDuration || (isFinite(player.duration) ? player.duration : 0);
       return walkFrames(player, myRun, function (time) {
         var w = player.videoWidth, h = player.videoHeight;
@@ -448,6 +470,7 @@
             frames.push(frame);
           }
           var pct = duration ? Math.min(100, Math.round(time / duration * 100)) : null;
+          if (pct !== null) { stageProgress(pct); }
           setProgress("Analysing frame " + analysed + " (" + time.toFixed(2) + " s" +
             (pct !== null ? ", " + pct + "%" : "") + "): " +
             (frame && !frame.none ? (frame.hand ? "body and hand found" : "body found, no hand") : "no body found") + ".");
@@ -471,18 +494,59 @@
       setProgress("Analysed " + analysed + " frames one by one: body found in " + withBody + ", a hand in " + withHand + ". Found " + outcomes.length + " sign performance" + (outcomes.length === 1 ? "" : "s") + ".");
       var detected = outcomes.filter(function (o) { return o.status === "detected"; }).length;
       done(detected
-        ? "Done. The answer is written below. Tap 🔊 Speak Answer to hear it in Urdu or English."
+        ? "Done. The answer is in the answer card. Tap 🔊 Speak Answer to hear it in Urdu or English."
         : a.closest
           ? "Done. No sign matched clearly, so the closest sign is shown. For a sure match, copy the example video closely: same speed, whole movement, hands down at the end."
           : "Done, but no sign was recognised. Copy an example video closely, keep your head, shoulders and hands in the picture, and try again.");
     }).catch(function (error) {
       if (myRun !== runId) { done(); return; }
+      if (sampleKey) { done(); sampleLabelFallback(sampleKey); return; }
       setAnswer(null);
       done(error && error.kind === "network"
         ? "The sign-tracking library could not be downloaded. Check your internet connection and tap Process Video to try again."
         : "The sign tracker failed to start on this device. Try a different browser or device.");
     });
   }
+
+  // --- Backup demo: bundled sample clips ---
+
+  // Used only when the tracker cannot run (opened as a file, or the
+  // tracker failed): plays the clip and shows its KNOWN label, clearly
+  // marked as a sample label, not as a recognition result.
+  function sampleLabelFallback(key) {
+    var w = signWords(key);
+    player.controls = true;
+    player.loop = true;
+    var p = player.play();
+    if (p && p.catch) { p.catch(function () {}); }
+    setAnswer({ en: w.en, ur: w.ur, hi: w.hi, sampleLabel: true }, true);
+    setProgress("Playback only: this is the clip's label, not a live recognition result.");
+    setStatus(window.DEMO_IS_FILE
+      ? "Live recognition needs the local server (start-demo). Playing the sample clip with its label."
+      : "The sign tracker could not start on this device, so the sample clip plays with its label.");
+  }
+
+  function runSample(key) {
+    if (!window.PSL_TEMPLATES || !window.PSL_TEMPLATES[key]) { return; }
+    if (processing || recorder || loadingVideo) { return; }
+    if (window.PSL && window.PSL.isCameraBusy()) { return; }
+    setAnswer(null);
+    var w = signWords(key);
+    useVideo("psl-" + key + ".mp4", 0, "Sample clip: " + w.en + ".", function () {
+      sampleKey = key;
+      player.loop = false;
+      var noTracker = window.DEMO_IS_FILE ||
+        (typeof isWebGLAvailable === "function" && !isWebGLAvailable());
+      if (noTracker) { sampleLabelFallback(key); return; }
+      processVideo();
+    });
+  }
+
+  window.PSLVideo = {
+    runSample: runSample,
+    reset: function () { if (!processing && !recorder) { clearVideo(); setAnswer(null); } },
+    isBusy: function () { return processing || !!recorder || loadingVideo; }
+  };
 
   processBtn.addEventListener("click", processVideo);
   clearBtn.addEventListener("click", function () {

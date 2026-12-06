@@ -37,7 +37,7 @@ function getHands() {
   if (!handsInstance) {
     handsInstance = new Hands({
       locateFile: function (file) {
-        return "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/" + file;
+        return "vendor/hands/" + file; // shipped with the app: works offline
       }
     });
     handsInstance.setOptions({

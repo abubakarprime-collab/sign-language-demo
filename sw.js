@@ -1,21 +1,35 @@
-// sw.js - lets the demo open WITHOUT internet after it has been used
-// once ONLINE on that same device (both modes tried once).
-// Strategy: page files = network first, fall back to cache.
-//           MediaPipe files from cdn.jsdelivr.net = cache first.
-var CACHE = "sld-v2";
+// sw.js - offline support when the demo is hosted on https:// (e.g. GitHub Pages).
+// Everything the demo needs, including the MediaPipe tracker files in
+// vendor/, is cached on the first visit, so the stage demo keeps
+// working if the venue Wi-Fi drops.
+// - vendor/, videos, images: cache first (they never change)
+// - page code (html/css/js): network first with a 3 s limit, then cache
+var CACHE = "psl-polished-v1";
 var CORE = [
-  "./", "./index.html", "./style.css", "./app.js", "./recognition.js",
+  "./", "./index.html", "./style.css", "./ui.js", "./checks.js", "./app.js", "./recognition.js",
   "./psl.js", "./psl-video.js", "./voice.js", "./psl-matcher.js", "./psl-templates.js",
+  "./manifest.webmanifest",
+  "./img/logo-mark.png", "./img/favicon.png", "./img/icon-192.png",
   "./asl-a.svg", "./asl-b.svg", "./asl-l.svg", "./asl-v.svg", "./asl-y.svg",
   "./psl-help.jpg", "./psl-thirst.jpg", "./psl-welcome.jpg",
   "./psl-help.mp4", "./psl-thirst.mp4", "./psl-welcome.mp4",
-  "https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js",
-  "https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/holistic.js"
+  "./vendor/holistic/holistic.js", "./vendor/holistic/holistic.binarypb",
+  "./vendor/holistic/holistic_solution_packed_assets_loader.js",
+  "./vendor/holistic/holistic_solution_packed_assets.data",
+  "./vendor/holistic/holistic_solution_simd_wasm_bin.js",
+  "./vendor/holistic/holistic_solution_simd_wasm_bin.wasm",
+  "./vendor/holistic/pose_landmark_full.tflite",
+  "./vendor/hands/hands.js", "./vendor/hands/hands.binarypb",
+  "./vendor/hands/hands_solution_packed_assets_loader.js",
+  "./vendor/hands/hands_solution_packed_assets.data",
+  "./vendor/hands/hands_solution_simd_wasm_bin.js",
+  "./vendor/hands/hands_solution_simd_wasm_bin.wasm",
+  "./vendor/hands/hand_landmark_full.tflite"
 ];
 
 self.addEventListener("install", function (event) {
   event.waitUntil(caches.open(CACHE).then(function (cache) {
-    // Add one by one so a single failure does not break install.
+    // One by one, so a single failure does not break the install.
     return Promise.all(CORE.map(function (url) {
       return cache.add(url).catch(function () {});
     }));
@@ -29,39 +43,43 @@ self.addEventListener("activate", function (event) {
   }).then(function () { return self.clients.claim(); }));
 });
 
+function isStatic(path) {
+  return path.indexOf("/vendor/") !== -1 || /\.(mp4|jpg|png|svg|wasm|data|tflite|binarypb)$/i.test(path);
+}
+
+function withTimeout(promise, ms) {
+  return new Promise(function (resolve, reject) {
+    var t = setTimeout(function () { reject(new Error("timeout")); }, ms);
+    promise.then(function (v) { clearTimeout(t); resolve(v); }, function (e) { clearTimeout(t); reject(e); });
+  });
+}
+
 self.addEventListener("fetch", function (event) {
   var req = event.request;
   if (req.method !== "GET") { return; }
-  // Videos use Range requests; let the browser handle those normally
-  // when online, and serve the full cached file when offline.
   var url = new URL(req.url);
-  var isCdn = url.hostname === "cdn.jsdelivr.net";
-  var isSelf = url.origin === self.location.origin;
-  if (!isCdn && !isSelf) { return; }
+  if (url.origin !== self.location.origin) { return; }
+  var key = url.origin + url.pathname; // ignore Range headers and queries
 
-  if (isCdn) {
-    event.respondWith(caches.match(req, { ignoreVary: true }).then(function (hit) {
-      return hit || fetch(req).then(function (res) {
-        if (res && (res.ok || res.type === "opaque")) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
-        }
-        return res;
-      });
+  function save(res) {
+    if (res && res.status === 200) {
+      var copy = res.clone();
+      caches.open(CACHE).then(function (c) { c.put(key, copy); });
+    }
+    return res;
+  }
+
+  if (isStatic(url.pathname)) {
+    // Videos use Range requests; a full cached copy still plays fine.
+    event.respondWith(caches.match(key, { ignoreVary: true }).then(function (hit) {
+      return hit || fetch(req).then(save);
     }));
     return;
   }
 
-  var cacheKey = url.origin + url.pathname; // ignore Range/query
-  event.respondWith(fetch(req).then(function (res) {
-    if (res && res.status === 200) {
-      var copy = res.clone();
-      caches.open(CACHE).then(function (c) { c.put(cacheKey, copy); });
-    }
-    return res;
-  }).catch(function () {
-    return caches.match(cacheKey, { ignoreVary: true }).then(function (hit) {
-      return hit || caches.match("./index.html");
+  event.respondWith(withTimeout(fetch(req), 3000).then(save).catch(function () {
+    return caches.match(key, { ignoreVary: true }).then(function (hit) {
+      return hit || caches.match(url.origin + url.pathname.replace(/[^/]*$/, "") + "index.html");
     });
   }));
 });

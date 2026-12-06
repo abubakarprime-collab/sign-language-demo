@@ -1,1 +1,22 @@
-# sign-language-demo
+# Sign Language Translator: polished stage demo
+
+PSL (Help, Thirsty, Welcome) and ASL (A, B, L, V, Y) recognition in the browser,
+with English and Urdu answers read aloud. Everything, including the MediaPipe
+tracker files (vendor/) and fonts, ships in this folder, so it runs with no internet.
+
+## Run it
+- Windows: double-click `start-demo.bat` (needs Python). Mac/Linux: `start-demo.command`.
+  It opens http://localhost:8000. Keep the black window open during the demo.
+- Or upload the folder to GitHub Pages. After one visit, it also works offline.
+- Opening index.html directly as a file only plays the sample clips (with their labels).
+
+## On stage
+- Top bar dots: Camera, Tracker, Voice (green = Urdu voice found), Offline. Check them before you start.
+- Live: Start Camera, then Record Sign (or Space). A 3-2-1 countdown, then 3.6 s of recording.
+- Backup demo: the three sample clips (keys 1, 2, 3) run the real recogniser on the bundled
+  reference clips, no camera needed. If the tracker cannot run, the clip plays and the card
+  shows "Sample clip label" so it is never presented as a live result.
+- F = full screen.
+
+Credits: PSL reference clips and templates, Hamza Foundation Academy for the Deaf (CC BY 4.0).
+MediaPipe (Apache 2.0). Inter and Noto Nastaliq Urdu fonts (SIL OFL).

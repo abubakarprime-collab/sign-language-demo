@@ -20,6 +20,18 @@
   var RECORD_MS = 3600;       // how long one performance is recorded
   var SAMPLE_MS = 100;        // landmark sampling interval
   var MIN_ACTIVE_FRAMES = 8;  // fewer than this = no clear sign seen
+  var COUNTDOWN = 3;          // "3, 2, 1" before a live recording starts
+  var HOLISTIC_LOCAL = "vendor/holistic/";
+  var HOLISTIC_CDN = "https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/";
+  var holisticBase = HOLISTIC_LOCAL;
+  var countdownTimer = null;
+  function stageSet(state, opts) { if (window.PSLStage) { window.PSLStage.set(state, opts); } }
+  // Camera problems: point the presenter at the sample clips (backup demo).
+  function suggestBackup() {
+    var g = document.getElementById("backupGroup");
+    if (!g) { return; }
+    g.classList.remove("attention"); void g.offsetWidth; g.classList.add("attention");
+  }
 
   var statusText = document.getElementById("pslStatusText");
   var resultText = document.getElementById("pslResultText");
@@ -78,18 +90,24 @@
     if (typeof Holistic !== "undefined") { return Promise.resolve(); }
     if (holisticLoading) { return holisticLoading; }
     holisticLoading = new Promise(function (resolve, reject) {
-      var script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/holistic.js";
-      script.crossOrigin = "anonymous";
-      script.onload = function () { resolve(); };
-      script.onerror = function () {
-        holisticLoading = null;
-        script.remove();
-        var err = new Error("Holistic library failed to load (network).");
-        err.kind = "network";
-        reject(err);
-      };
-      document.head.appendChild(script);
+      // The tracker files ship with the app (vendor/holistic), so this
+      // works offline. The CDN copy is only a fallback.
+      function add(src, onFail) {
+        var script = document.createElement("script");
+        script.src = src;
+        script.onload = function () { resolve(); };
+        script.onerror = function () { script.remove(); onFail(); };
+        document.head.appendChild(script);
+      }
+      add(HOLISTIC_LOCAL + "holistic.js", function () {
+        holisticBase = HOLISTIC_CDN;
+        add(HOLISTIC_CDN + "holistic.js", function () {
+          holisticLoading = null;
+          var err = new Error("Holistic library failed to load (network).");
+          err.kind = "network";
+          reject(err);
+        });
+      });
     });
     return holisticLoading;
   }
@@ -98,7 +116,7 @@
     if (!holistic) {
       holistic = new Holistic({
         locateFile: function (file) {
-          return "https://cdn.jsdelivr.net/npm/@mediapipe/holistic@0.5.1675471629/" + file;
+          return holisticBase + file;
         }
       });
       holistic.setOptions({
@@ -183,7 +201,8 @@
   function startCamera() {
     if (stream || startingCamera) { return; }  // FIX: no double camera on double tap
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      setStatus("Camera is not available here. The page must be opened over https:// (or localhost) in Chrome (Android) or Safari (iPhone).");
+      setStatus("Camera is not available here. The page must be opened over https:// (or localhost) in Chrome (Android) or Safari (iPhone). The sample clips below work without a camera.");
+      suggestBackup();
       return;
     }
     startingCamera = true;
@@ -207,7 +226,8 @@
       noVideoText.hidden = true;
       var p = video.play();  // FIX: some browsers ignore autoplay
       if (p && typeof p.catch === "function") { p.catch(function () {}); }
-      setStatus("Camera on. Frame your head, shoulders and hands like the example videos, then tap Record Sign and perform one sign.");
+      setStatus("Camera on. Frame your head, shoulders and hands like the example videos, then tap Record Sign.");
+      if (window.DemoChecks) { window.DemoChecks.set("chkCamera", "ok", "Camera on"); }
       refreshControls();
       // Start downloading the tracker in the background now, so Record is quick.
       prepareTracker().catch(function () {});
@@ -224,11 +244,15 @@
       } else {
         setStatus("Camera could not be started. Open this link directly in Chrome (Android) or Safari (iPhone) instead of inside another app.");
       }
+      statusText.textContent += " Meanwhile, the sample clips below work without a camera.";
+      suggestBackup();
+      if (window.DemoChecks) { window.DemoChecks.set("chkCamera", "bad", "Camera: " + (name || "error")); }
       refreshControls();
     });
   }
 
   function clearTimers() {
+    if (countdownTimer) { clearTimeout(countdownTimer); countdownTimer = null; }
     if (sampleTimer) { clearInterval(sampleTimer); sampleTimer = null; }
     if (recordTimer) { clearTimeout(recordTimer); recordTimer = null; }
   }
@@ -251,6 +275,7 @@
     video.srcObject = null;
     video.hidden = true;
     noVideoText.hidden = false;
+    stageSet("idle");
     refreshControls();
     return wasBusy;
   }
@@ -268,11 +293,27 @@
     var mySession = session;
     preparing = true;
     setResult("No sign processed yet.");
-    setStatus("Loading the sign tracker… (the first time needs internet and can take 10–30 seconds)");
+    setStatus("Loading the sign tracker… (first time only, a few seconds)");
+    stageSet("loading", { label: "Loading sign tracker…" });
     refreshControls();
 
     prepareTracker().then(function (tracker) {
-      if (mySession !== session) { return; }   // camera was stopped meanwhile
+      if (mySession !== session) { return null; }
+      // 3, 2, 1 so the signer is ready when recording starts.
+      return new Promise(function (resolve) {
+        var n = COUNTDOWN;
+        (function step() {
+          if (mySession !== session) { resolve(null); return; }
+          if (n === 0) { resolve(tracker); return; }
+          stageSet("countdown", { count: n, label: "Get ready" });
+          setStatus("Get ready… " + n);
+          n--;
+          countdownTimer = setTimeout(step, 1000);
+        })();
+      });
+    }).then(function (tracker) {
+      if (!tracker || mySession !== session) { return; }   // camera was stopped meanwhile
+      countdownTimer = null;
       preparing = false;
       frames = [];
       recording = true;
@@ -280,6 +321,7 @@
       refreshControls();
       var startedAt = Date.now();
       setStatus("Recording… perform ONE sign now, then let your hands come back down.");
+      stageSet("recording", { label: "Sign now", durationMs: RECORD_MS });
       sampleTimer = setInterval(function () {
         if (mySession !== session) { clearTimers(); return; }
         if (!sendBusy && video.readyState >= 2) {
@@ -305,8 +347,10 @@
       if (mySession !== session) { return; }
       preparing = false;
       recording = false;
+      stageSet("idle");
       refreshControls();
       setResult("Recognition could not start.");
+      suggestBackup();
       if (error && error.kind === "network") {
         setStatus("The sign-tracking library could not be downloaded. Check your internet connection and tap Record Sign to try again.");
       } else {
@@ -321,6 +365,7 @@
     clearTimers();
     refreshControls();
     setStatus("Checking your sign…");
+    stageSet("idle");
 
     var outcome = classifyFrames(frames);
     if (outcome.status === "no-sign") {
@@ -430,7 +475,7 @@
   stopBtn.addEventListener("click", function () {
     var cancelled = stopCamera();
     if (cancelled) { setResult("Recording cancelled."); }
-    setStatus("Camera off. Tap Start Camera to use the PSL signs demo.");
+    setStatus("Camera off. Tap Start Camera, or run a sample clip.");
   });
   switchBtn.addEventListener("click", function () {
     facingMode = (facingMode === "user") ? "environment" : "user";
@@ -472,6 +517,7 @@
       else if (stopAslBtn && !stopAslBtn.disabled) { stopAslBtn.click(); }
     } else {
       stopCamera();
+      if (window.PSLVideo && window.PSLVideo.reset) { window.PSLVideo.reset(); }
       setResult("No sign processed yet.");
       setStatus("Tap Start Camera, then Record Sign while you perform one sign.");
     }
