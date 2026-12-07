@@ -4,7 +4,7 @@
 // working if the venue Wi-Fi drops.
 // - vendor/, videos, images: cache first (they never change)
 // - page code (html/css/js): network first with a 3 s limit, then cache
-var CACHE = "psl-polished-v1";
+var CACHE = "psl-polished-v2";
 var CORE = [
   "./", "./index.html", "./style.css", "./ui.js", "./checks.js", "./app.js", "./recognition.js",
   "./psl.js", "./psl-video.js", "./voice.js", "./psl-matcher.js", "./psl-templates.js",
