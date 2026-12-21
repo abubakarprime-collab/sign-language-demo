@@ -83,7 +83,15 @@ http://127.0.0.1:8000/ (or double-click `start-demo.bat`). `file://` disables th
 6. Every result is auto-spoken; in two-way mode the mic must not capture this output.
 7. Nothing exists yet for Direction B (mic, text input, meaning matching, character).
 
+## Decisions (Phase 2, details in docs/DECISIONS.md)
+Speech: Shruti-ONNX int8 Urdu model (53 MB, ~120 MB RAM, Apache-2.0) via onnxruntime-web
+in a worker; Whisper-small Urdu fallback; Web Speech cloud only as explicit opt-in.
+Character: Three.js (vendored, 0.8 MB) mannequin placed directly from HFAD 3D world
+landmarks (788 signs, CC BY 4.0, 22 MB zip); no rig, no Kalidokit, no Blender.
+Data: data/vocabulary.json + data/signs/<id>.json + data/expressions.json, no build.
+Translation: whole-expression matching only. psl.org.pk/deafreach: all rights reserved,
+not used without permission.
+
 ## State
-Phase 1 complete, awaiting owner approval. Next: Phase 2 (research + architecture
-decisions: speech recognition candidates, code-generated character approach, dataset
-structure), then Phase 3 (fix defects above).
+Phase 1 approved. Phase 2 complete (decisions written), awaiting owner approval.
+Next: Phase 3 (fix the defects above), then Phase 4 (two-way interface, typed replies).
