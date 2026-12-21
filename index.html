@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0f766e">
+  <meta name="description" content="Pakistan Sign Language to English and Urdu voice, running in the browser.">
+  <title>Sign Language Translator · PSL to English & Urdu</title>
+  <link rel="icon" type="image/png" href="img/favicon.png">
+  <link rel="apple-touch-icon" href="img/icon-192.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <a class="skip-link" href="#main">Skip to the demo</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <img src="img/logo-mark.png" alt="" class="brand-logo" width="56" height="56">
+      <div>
+        <h1>Sign Language Translator</h1>
+        <p class="tagline">Pakistan Sign Language <span aria-hidden="true">→</span> English &amp; Urdu voice</p>
+      </div>
+    </div>
+    <div class="mode-switch" role="group" aria-label="Choose demo mode">
+      <button type="button" id="modePslBtn" class="mode-active" aria-pressed="true">
+        <span class="mode-title">PSL Everyday Signs</span>
+        <span class="mode-sub">Help · Thirsty · Welcome</span>
+      </button>
+      <button type="button" id="modeAslBtn" aria-pressed="false">
+        <span class="mode-title">ASL Letters</span>
+        <span class="mode-sub">A · B · L · V · Y</span>
+      </button>
+    </div>
+    <div class="topbar-actions">
+      <ul class="checks" id="checks" aria-label="Device check">
+        <li id="chkCamera" data-state="wait" title="Camera">Camera</li>
+        <li id="chkTracker" data-state="wait" title="Sign tracker">Tracker</li>
+        <li id="chkVoice" data-state="wait" title="Voice">Voice</li>
+        <li id="chkOffline" data-state="wait" title="Offline">Offline</li>
+      </ul>
+      <button type="button" id="fullscreenBtn" class="icon-btn" aria-label="Full screen" title="Full screen (F)">
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path fill="currentColor" d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="fileBanner" class="banner banner-warn" hidden>
+    <strong>Opened as a file.</strong> Live recognition needs the page served by the small local server:
+    double-click <code>start-demo</code> in this folder (or open the GitHub Pages link). The sample clips below still play.
+  </div>
+
+  <main id="main">
+
+
+    <!-- ================= PSL MODE ================= -->
+    <div id="pslMode">
+      <div class="workspace">
+
+        <section class="stage-col" aria-label="Camera and video">
+          <div class="stage" id="pslStage" data-state="idle">
+            <video id="pslVideo" autoplay muted playsinline hidden></video>
+            <div class="placeholder" id="pslNoVideoText">
+              <img src="img/logo-mark.png" alt="" width="96" height="96">
+              <p class="ph-title">Ready when you are</p>
+              <p>Tap <strong>Start Camera</strong>, or run a sample clip below.<br>Stand back so your head, shoulders and hands are all visible.</p>
+            </div>
+            <div class="preview-area" id="pslRecordedArea" hidden>
+              <video id="pslRecordedVideo" controls playsinline muted></video>
+              <canvas id="pslFrameView" hidden aria-label="The video frame being analysed, with the tracked body and hand points drawn on it"></canvas>
+            </div>
+            <div class="stage-overlay" id="pslOverlay" aria-hidden="true">
+              <div class="ov-count" id="pslOverlayCount"></div>
+              <div class="ov-label" id="pslOverlayLabel"></div>
+              <div class="ov-bar"><span id="pslOverlayBar"></span></div>
+            </div>
+            <span class="rec-badge" aria-hidden="true">REC</span>
+          </div>
+          <p id="pslProgressText" class="progress-text" role="status"></p>
+
+          <div class="control-group">
+            <h2 class="group-title">Live sign</h2>
+            <div class="button-row">
+              <button type="button" id="pslStartBtn" class="btn btn-primary">Start Camera</button>
+              <button type="button" id="pslRecordBtn" class="btn btn-record" disabled>Record Sign</button>
+              <button type="button" id="pslSwitchBtn" class="btn btn-ghost" disabled>Switch Camera</button>
+              <button type="button" id="pslStopBtn" class="btn btn-ghost" disabled>Stop Camera</button>
+            </div>
+          </div>
+
+          <div class="control-group">
+            <h2 class="group-title">Video, frame by frame</h2>
+            <div class="button-row">
+              <button type="button" id="pslVideoRecordBtn" class="btn btn-secondary" disabled>⏺ Record Video</button>
+              <button type="button" id="pslVideoProcessBtn" class="btn btn-secondary" disabled>Process Video</button>
+              <button type="button" id="pslVideoClearBtn" class="btn btn-ghost" disabled>Clear Video</button>
+              <label class="btn btn-ghost file-btn" for="pslVideoUpload">Upload Video</label>
+              <input type="file" id="pslVideoUpload" accept="video/*" class="visually-hidden">
+            </div>
+          </div>
+        </section>
+
+        <aside class="answer-col" aria-label="Answer">
+          <div class="answer-card" id="pslAnswerCard" data-kind="empty">
+            <p class="answer-label">Answer <span class="auto-voice" title="Every result is read aloud automatically, in the language selected below">🔊 Spoken automatically</span></p>
+            <p class="answer-en" id="pslAnswerEn" aria-live="polite">No answer yet.</p>
+            <p class="answer-ur" lang="ur" dir="rtl" id="pslAnswerUr">ابھی کوئی جواب نہیں</p>
+            <div class="voice-row">
+              <span class="lang-toggle" role="group" aria-label="Voice language">
+                <button type="button" id="pslVoiceUr" class="lang-btn mode-active" aria-pressed="true">اردو</button>
+                <button type="button" id="pslVoiceEn" class="lang-btn" aria-pressed="false">English</button>
+              </span>
+              <button type="button" id="pslSpeakBtn" class="btn btn-speak" disabled>🔊 Speak Answer</button>
+            </div>
+            <p id="pslVoiceNote" class="note"></p>
+            <p class="detail"><span class="detail-label">Live result:</span> <span id="pslResultText">No sign processed yet.</span></p>
+          </div>
+
+          <p id="pslStatusText" class="status" role="status">Tap Start Camera, then Record Sign and perform one sign.</p>
+
+          <div class="control-group backup" id="backupGroup">
+            <h2 class="group-title">Sample clips <span class="group-hint">Backup demo: no camera needed</span></h2>
+            <div class="sample-row">
+              <button type="button" class="sample-btn" data-sample="help">
+                <img src="psl-help.jpg" alt="" width="120" height="90"><span><strong>Help</strong><span class="ur" lang="ur">مدد</span></span><kbd>1</kbd>
+              </button>
+              <button type="button" class="sample-btn" data-sample="thirst">
+                <img src="psl-thirst.jpg" alt="" width="120" height="90"><span><strong>Thirsty</strong><span class="ur" lang="ur">پیاس</span></span><kbd>2</kbd>
+              </button>
+              <button type="button" class="sample-btn" data-sample="welcome">
+                <img src="psl-welcome.jpg" alt="" width="120" height="90"><span><strong>Welcome</strong><span class="ur" lang="ur">خوش آمدید</span></span><kbd>3</kbd>
+              </button>
+            </div>
+          </div>
+
+          <ol class="steps">
+            <li><strong>Start the camera.</strong> Head, shoulders and both hands in the picture, good light.</li>
+            <li><strong>Tap Record Sign.</strong> After 3 · 2 · 1, perform <em>one</em> sign, then lower your hands.</li>
+            <li><strong>Hear the answer</strong>: it is read aloud automatically in Urdu (or English).</li>
+          </ol>
+          <p class="shortcuts">Keys: <kbd>Space</kbd> record sign · <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> sample clips · <kbd>F</kbd> full screen</p>
+        </aside>
+      </div>
+
+      <section class="panel">
+        <h2>The three signs</h2>
+        <p class="muted">Reference performances our recognition compares against. Watching one is not a recognition result.</p>
+        <div class="sign-gallery">
+          <figure>
+            <video src="psl-help.mp4" poster="psl-help.jpg" controls loop muted playsinline preload="none" aria-label="Reference video: the Pakistan Sign Language sign for Help"></video>
+            <figcaption><strong>Help</strong> <span class="ur" lang="ur">مدد</span><br>Raise both hands to the sides of your face, fingers pinched as if holding something small. Hold a moment, then lower your hands.</figcaption>
+          </figure>
+          <figure>
+            <video src="psl-thirst.mp4" poster="psl-thirst.jpg" controls loop muted playsinline preload="none" aria-label="Reference video: the Pakistan Sign Language sign for Thirsty"></video>
+            <figcaption><strong>Thirsty</strong> <span class="ur" lang="ur">پیاس</span><br>With one hand, touch your mouth briefly, then move your open hand down to your throat and rest it there a moment. Then lower your hand.</figcaption>
+          </figure>
+          <figure>
+            <video src="psl-welcome.mp4" poster="psl-welcome.jpg" controls loop muted playsinline preload="none" aria-label="Reference video: the Pakistan Sign Language sign for Welcome"></video>
+            <figcaption><strong>Welcome</strong> <span class="ur" lang="ur">خوش آمدید</span><br>Hold both hands open, palms up, sweep them out and back in toward your waist, then lower them.</figcaption>
+          </figure>
+        </div>
+      </section>
+    </div>
+
+    <!-- ================= ASL MODE ================= -->
+    <div id="aslMode" hidden>
+      <div class="workspace">
+        <section class="stage-col" aria-label="Photo and camera">
+          <div class="stage stage-photo">
+            <video id="cameraVideo" autoplay muted playsinline hidden></video>
+            <img id="previewImage" alt="Preview of the uploaded or captured hand sign photo" hidden>
+            <div class="placeholder" id="noImageText">
+              <img src="img/logo-mark.png" alt="" width="96" height="96">
+              <p class="ph-title">Show one hand</p>
+              <p>Start the camera and capture a photo, or upload one.</p>
+            </div>
+          </div>
+          <canvas id="captureCanvas" hidden></canvas>
+
+          <div class="control-group">
+            <h2 class="group-title">Photo of one hand</h2>
+            <div class="button-row">
+              <button type="button" id="startCameraBtn" class="btn btn-primary">Start Camera</button>
+              <button type="button" id="captureBtn" class="btn btn-record" disabled>Capture Photo</button>
+              <button type="button" id="recogniseBtn" class="btn btn-primary" disabled>Recognise Sign</button>
+              <button type="button" id="switchCameraBtn" class="btn btn-ghost" disabled>Switch Camera</button>
+              <button type="button" id="resetBtn" class="btn btn-ghost" disabled>Reset</button>
+              <button type="button" id="stopCameraBtn" class="btn btn-ghost" disabled>Stop Camera</button>
+              <label class="btn btn-ghost file-btn" for="imageUpload">Upload Image</label>
+              <input type="file" id="imageUpload" accept="image/*" class="visually-hidden">
+            </div>
+          </div>
+        </section>
+
+        <aside class="answer-col" aria-label="Answer">
+          <div class="answer-card" id="aslAnswerCard" data-kind="empty">
+            <p class="answer-label">Answer <span class="auto-voice" title="Every result is read aloud automatically, in the language selected below">🔊 Spoken automatically</span></p>
+            <p class="answer-en" id="aslAnswerEn">No answer yet.</p>
+            <p class="answer-ur" lang="ur" dir="rtl" id="aslAnswerUr">ابھی کوئی جواب نہیں</p>
+            <div class="voice-row">
+              <span class="lang-toggle" role="group" aria-label="Voice language">
+                <button type="button" id="aslVoiceUr" class="lang-btn mode-active" aria-pressed="true">اردو</button>
+                <button type="button" id="aslVoiceEn" class="lang-btn" aria-pressed="false">English</button>
+              </span>
+              <button type="button" id="aslSpeakBtn" class="btn btn-speak" disabled>🔊 Speak Answer</button>
+            </div>
+            <p id="aslVoiceNote" class="note"></p>
+            <p class="detail"><span class="detail-label">Result:</span> <span id="resultText" aria-live="polite">No image processed yet.</span></p>
+          </div>
+          <p id="statusText" class="status" role="status">No image selected yet. Upload a photo or start the camera.</p>
+        </aside>
+      </div>
+
+      <section class="panel">
+        <h2>The five letters</h2>
+        <p class="muted">Copy one of these hand shapes, palm facing the camera, in good light. One hand only.</p>
+        <div class="letter-gallery">
+          <figure><img src="asl-a.svg" alt="ASL letter A: a closed fist with the thumb up along the side of the index finger"><figcaption><strong>A</strong> Fist, thumb up along the side.</figcaption></figure>
+          <figure><img src="asl-b.svg" alt="ASL letter B: four fingers straight up together, thumb folded across the palm"><figcaption><strong>B</strong> Four fingers up, thumb across palm.</figcaption></figure>
+          <figure><img src="asl-l.svg" alt="ASL letter L: index finger up and thumb out to the side"><figcaption><strong>L</strong> Index up, thumb out.</figcaption></figure>
+          <figure><img src="asl-v.svg" alt="ASL letter V: index and middle fingers up and apart"><figcaption><strong>V</strong> Two fingers up, apart.</figcaption></figure>
+          <figure><img src="asl-y.svg" alt="ASL letter Y: little finger up and thumb out"><figcaption><strong>Y</strong> Little finger and thumb out.</figcaption></figure>
+        </div>
+        <p class="attribution">Letter illustrations by wpclipart.com via Wikimedia Commons (public domain). Shapes follow the ASL University (Lifeprint) fingerspelling chart.</p>
+      </section>
+    </div>
+
+    <!-- ================= ABOUT ================= -->
+    <section class="panel about">
+      <details>
+        <summary>How it works</summary>
+        <p>The PSL mode uses MediaPipe Holistic, running inside the browser, to track the body and hands while you sign. The movement is normalised and compared with dynamic time warping against reference recordings from the Hamza Foundation Academy for the Deaf, Lahore. A sign is shown only when the match is clear; otherwise the app says "Uncertain" or names the closest sign as not fully sure. A recorded or uploaded video is checked frame by frame the same way, and can hold more than one sign.</p>
+        <p>The ASL mode finds 21 hand landmarks in one photo with MediaPipe Hands, and our own rules match the finger pattern to one of five letters.</p>
+        <p>Answers are written in English and Urdu and read aloud with the device's own text-to-speech. All tracking files ship with the app, so it runs without internet. Photos and video never leave the device.</p>
+      </details>
+      <details>
+        <summary>Limitations</summary>
+        <p>This is a student concept demo. The PSL mode knows three signs, each compared against one reference performer, so it works best when you copy the example videos closely. Our sign selection has not yet been checked by a fluent PSL signer, and PSL has regional variation. The ASL mode knows five static letters. Signed sentences are not supported yet. Clear, well-lit video with head, shoulders and hands in frame works best.</p>
+      </details>
+      <details>
+        <summary>Credits</summary>
+        <p class="attribution">Reference videos and recognition templates: Pakistan Sign Language dictionary recordings from Hamza Foundation Academy for the Deaf, Lahore, via the sign-language-datasets project (Mudassar Iqbal), CC BY 4.0. Hand and body tracking: Google MediaPipe (Apache 2.0).</p>
+      </details>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <img src="img/logo-mark.png" alt="" width="28" height="28">
+    <p><strong>Muhammad Abu Bakr</strong> (Team Lead) · Fahad Majeed · Muhammad Sajjad<br>
+    BSCS, Muhammad Nawaz Sharif University of Agriculture · Venture Spark 2026–27</p>
+  </footer>
+
+  <script src="vendor/hands/hands.js"></script>
+  <script src="ui.js"></script>
+  <script src="voice.js"></script>
+  <script src="recognition.js"></script>
+  <script src="app.js"></script>
+  <script src="psl-templates.js"></script>
+  <script src="psl-matcher.js"></script>
+  <script src="psl-robust.js"></script>
+  <script src="psl.js"></script>
+  <script src="psl-video.js"></script>
+  <script src="checks.js"></script>
+</body>
+</html>
