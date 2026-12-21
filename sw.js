@@ -4,12 +4,13 @@
 // working if the venue Wi-Fi drops.
 // - vendor/, videos, images: cache first (they never change)
 // - page code (html/css/js): network first with a 3 s limit, then cache
-var CACHE = "psl-polished-v3";
+var CACHE = "psl-polished-v4";
 var CORE = [
   "./", "./index.html", "./style.css", "./ui.js", "./checks.js", "./app.js", "./recognition.js",
   "./psl.js", "./psl-video.js", "./voice.js", "./psl-matcher.js", "./psl-robust.js", "./psl-templates.js",
   "./manifest.webmanifest",
-  "./img/logo-mark.png", "./img/favicon.png", "./img/icon-192.png",
+  "./fonts/noto-nastaliq-urdu-arabic-400-normal.woff2", "./fonts/noto-nastaliq-urdu-arabic-700-normal.woff2",
+  "./img/logo-mark.png", "./img/favicon.png", "./img/icon-192.png", "./img/icon-512.png",
   "./asl-a.svg", "./asl-b.svg", "./asl-l.svg", "./asl-v.svg", "./asl-y.svg",
   "./psl-help.jpg", "./psl-thirst.jpg", "./psl-welcome.jpg",
   "./psl-help.mp4", "./psl-thirst.mp4", "./psl-welcome.mp4",
@@ -44,7 +45,7 @@ self.addEventListener("activate", function (event) {
 });
 
 function isStatic(path) {
-  return path.indexOf("/vendor/") !== -1 || /\.(mp4|jpg|png|svg|wasm|data|tflite|binarypb)$/i.test(path);
+  return path.indexOf("/vendor/") !== -1 || /\.(mp4|jpg|png|svg|woff2|wasm|data|tflite|binarypb)$/i.test(path);
 }
 
 function withTimeout(promise, ms) {

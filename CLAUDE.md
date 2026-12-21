@@ -52,8 +52,9 @@ http://127.0.0.1:8000/ (or double-click `start-demo.bat`). `file://` disables th
 ## Testing
 - Matcher baseline: `node tests/matcher-baseline.js .` (no deps). Loads
   `psl-templates.js` with `new Function`, requires `psl-matcher.js`.
-- End to end: `node tests/e2e-headless.js` (server on :8000, Chrome at default path).
-  Headless Chrome + CDP from Node, no deps.
+- End to end: `node tests/e2e-headless.js` (server on :8000, Chrome at default path);
+  `--quick` skips the slow sample clips. Headless Chrome + CDP from Node, no deps. Kills
+  its own browser tree and profile on exit (an earlier version leaked Chrome processes).
   Use `--use-angle=swiftshader --enable-unsafe-swiftshader` for WebGL; it is ~7 s/frame,
   so real-GPU timings must come from a human run.
 
@@ -70,18 +71,18 @@ http://127.0.0.1:8000/ (or double-click `start-demo.bat`). `file://` disables th
 - First load: 46.4 MB served (service worker precaches both models). JS heap 24 MB.
 - Self-match is NOT real-world accuracy: no independent signer recordings exist yet.
 
-## Known defects / limitations found in Phase 1 (to fix in Phase 3)
-1. Process Video cannot be cancelled: Clear Video is disabled while processing; a long
-   upload (no duration limit, 100 MB) blocks the UI path until done or reload.
-2. `walkFrames` watchdog (8 s no progress) ends silently and the partial result is
-   presented as a normal answer; should be reported as "analysis stopped early".
-3. `sw.js` CORE list omits `fonts/*.woff2`, `img/icon-512.png`; first offline start
-   without a prior fetch shows fallback Urdu font.
-4. Both MediaPipe models (hands + holistic, ~37 MB) load/precache even if ASL is never
-   used; `hands.js` is loaded eagerly in `index.html`.
-5. Single reference performer per sign; thresholds calibrated by code-level tests only.
-6. Every result is auto-spoken; in two-way mode the mic must not capture this output.
-7. Nothing exists yet for Direction B (mic, text input, meaning matching, character).
+## Phase 3 fixes (2026-12-22) and remaining limitations
+Fixed: (1) Clear Video now reads "Cancel" during processing and stops the analysis;
+uploads over 60 s are refused. (2) A tracker stall (8 s watchdog) is reported in the
+progress text and status as a partial check instead of passing silently. (3) Offline
+cache list now includes the Urdu fonts and the 512 px icon (cache name v4).
+Also found and fixed: the Phase 1 sync had missed `psl-video.js`, so `psl-robust.js`
+was loaded but never called locally; now identical to the deployed site.
+Left as is: both MediaPipe models precache (~37 MB) even if ASL is unused; only
+`hands.js` (45 KB) loads eagerly, the model files load on first use, so not worth a change.
+Still open: single reference performer per sign and code-calibrated thresholds (Phase 10);
+auto-spoken results must not be captured by the microphone (Phase 6); Direction B does not
+exist yet (Phases 4-9).
 
 ## Decisions (Phase 2, details in docs/DECISIONS.md)
 Speech: Shruti-ONNX int8 Urdu model (53 MB, ~120 MB RAM, Apache-2.0) via onnxruntime-web
@@ -93,5 +94,6 @@ Translation: whole-expression matching only. psl.org.pk/deafreach: all rights re
 not used without permission.
 
 ## State
-Phase 1 approved. Phase 2 complete (decisions written), awaiting owner approval.
-Next: Phase 3 (fix the defects above), then Phase 4 (two-way interface, typed replies).
+Phases 1-2 approved. Phase 3 implemented, awaiting owner approval.
+Next: Phase 4 (two-way interface, typed replies). Note: a separate Claude session in
+Downloads/zelvastylegerman launches Godot windows; unrelated to this project.
