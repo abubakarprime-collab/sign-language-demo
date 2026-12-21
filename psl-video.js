@@ -478,20 +478,28 @@
       });
     }).then(function () {
       if (myRun !== runId) { done(); return; }
-      var performances = splitPerformances(frames);
-      var outcomes = performances.map(function (seg) { return api.classifyFrames(seg); })
-        .filter(function (o) { return o.status !== "no-sign"; });
-      // One performance where tracking dropped out in the middle can be
-      // split in two; if nothing matched, try the whole video as one sign.
-      if (performances.length > 1 && !outcomes.some(function (o) { return o.status === "detected"; })) {
-        var whole = api.classifyFrames(frames);
-        if (whole.status === "detected") { outcomes = [whole]; }
-        else if (whole.status !== "no-sign") { outcomes = outcomes.concat([whole]); }
+      var outcomes, filled = 0;
+      if (window.PSLRobust) {
+        // Stronger analysis: fills tracking gaps, tries trimmed windows,
+        // joins split pieces (see psl-robust.js).
+        var res = window.PSLRobust.analyse(frames);
+        outcomes = res.outcomes; filled = res.filled;
+      } else {
+        var performances = splitPerformances(frames);
+        outcomes = performances.map(function (seg) { return api.classifyFrames(seg); })
+          .filter(function (o) { return o.status !== "no-sign"; });
+        if (performances.length > 1 && !outcomes.some(function (o) { return o.status === "detected"; })) {
+          var whole = api.classifyFrames(frames);
+          if (whole.status === "detected") { outcomes = [whole]; }
+          else if (whole.status !== "no-sign") { outcomes = outcomes.concat([whole]); }
+        }
       }
       window.__pslLastOutcomes = outcomes; // for debugging in the browser console
+      window.__pslLastFrames = frames;     // for debugging / testing
       var a = answerFromOutcomes(outcomes);
       setAnswer(a, true);
-      setProgress("Analysed " + analysed + " frames one by one: body found in " + withBody + ", a hand in " + withHand + ". Found " + outcomes.length + " sign performance" + (outcomes.length === 1 ? "" : "s") + ".");
+      setProgress("Analysed " + analysed + " frames one by one: body found in " + withBody + ", a hand in " + withHand +
+        (filled ? " (" + filled + " short tracking gaps filled)" : "") + ". Found " + outcomes.length + " sign performance" + (outcomes.length === 1 ? "" : "s") + ".");
       var detected = outcomes.filter(function (o) { return o.status === "detected"; }).length;
       done(detected
         ? "Done. The answer is shown and read aloud. Tap 🔊 Speak Answer to hear it again."
