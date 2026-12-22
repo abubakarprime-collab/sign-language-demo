@@ -1,0 +1,1387 @@
+{
+ "version": 1,
+ "source": {
+  "name": "pk-hfad-1, Hamza Foundation Academy for the Deaf (Lahore) PSL dictionary, MediaPipe world landmarks",
+  "url": "https://github.com/sign-language-translator/sign-language-datasets",
+  "license": "CC BY 4.0",
+  "attribution": "Mudassar Iqbal, Sign Language Datasets (2023), CC BY 4.0",
+  "signer": "one reference performer per sign"
+ },
+ "signs": [
+  {
+   "id": "help",
+   "label": "pk-hfad-1_help",
+   "category": "need",
+   "en": [
+    "help",
+    "aid",
+    "assistance"
+   ],
+   "ur": [
+    "مدد",
+    "امداد",
+    "امدادِ"
+   ],
+   "hi": [],
+   "frames": 42,
+   "hands": "both",
+   "recognition": true,
+   "animation": "development",
+   "file": "signs/help.json"
+  },
+  {
+   "id": "thirst",
+   "label": "pk-hfad-1_thirst",
+   "category": "need",
+   "en": [
+    "thirst",
+    "thirsty"
+   ],
+   "ur": [
+    "پیاس",
+    "پیاسا",
+    "پیاسی",
+    "پیاسے"
+   ],
+   "hi": [],
+   "frames": 61,
+   "hands": "right",
+   "recognition": true,
+   "animation": "development",
+   "file": "signs/thirst.json"
+  },
+  {
+   "id": "welcome",
+   "label": "pk-hfad-1_welcome(reception)",
+   "category": "greeting",
+   "en": [
+    "welcome(reception)"
+   ],
+   "ur": [
+    "استقبال",
+    "اِستقبال",
+    "استقبالیہ"
+   ],
+   "hi": [],
+   "frames": 42,
+   "hands": "both",
+   "recognition": true,
+   "animation": "development",
+   "file": "signs/welcome.json"
+  },
+  {
+   "id": "i",
+   "label": "pk-hfad-1_i(me)",
+   "category": "pronoun",
+   "en": [
+    "i(me)"
+   ],
+   "ur": [
+    "میں(متکلم)"
+   ],
+   "hi": [
+    "मैं"
+   ],
+   "frames": 41,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/i.json"
+  },
+  {
+   "id": "you",
+   "label": "pk-hfad-1_aap",
+   "category": "pronoun",
+   "en": [
+    "you(formal-آپ)"
+   ],
+   "ur": [
+    "آپ"
+   ],
+   "hi": [
+    "आप"
+   ],
+   "frames": 40,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/you.json"
+  },
+  {
+   "id": "you-informal",
+   "label": "pk-hfad-1_tm",
+   "category": "pronoun",
+   "en": [
+    "you(تم)"
+   ],
+   "ur": [
+    "تم",
+    "تجھ",
+    "تُم",
+    "تو(تم)",
+    "تُو"
+   ],
+   "hi": [
+    "तुम"
+   ],
+   "frames": 38,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/you-informal.json"
+  },
+  {
+   "id": "we",
+   "label": "pk-hfad-1_we",
+   "category": "pronoun",
+   "en": [
+    "we"
+   ],
+   "ur": [
+    "ہم"
+   ],
+   "hi": [
+    "हम"
+   ],
+   "frames": 49,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/we.json"
+  },
+  {
+   "id": "name",
+   "label": "pk-hfad-1_name",
+   "category": "question",
+   "en": [
+    "name",
+    "named"
+   ],
+   "ur": [
+    "نام"
+   ],
+   "hi": [
+    "नाम"
+   ],
+   "frames": 38,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/name.json"
+  },
+  {
+   "id": "what-is-your-name",
+   "label": "pk-hfad-1_aap-ka-nam-kya(what)-hy",
+   "category": "question",
+   "en": [
+    "what is your name?"
+   ],
+   "ur": [
+    "آپ کا نام کیا ہے؟"
+   ],
+   "hi": [
+    "आपका नाम क्या है?"
+   ],
+   "frames": 121,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/what-is-your-name.json"
+  },
+  {
+   "id": "what",
+   "label": "pk-hfad-1_what",
+   "category": "question",
+   "en": [
+    "what"
+   ],
+   "ur": [
+    "کیا(سوال)"
+   ],
+   "hi": [
+    "क्या"
+   ],
+   "frames": 36,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/what.json"
+  },
+  {
+   "id": "when",
+   "label": "pk-hfad-1_when",
+   "category": "question",
+   "en": [
+    "when"
+   ],
+   "ur": [
+    "کب"
+   ],
+   "hi": [],
+   "frames": 52,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/when.json"
+  },
+  {
+   "id": "who",
+   "label": "pk-hfad-1_who",
+   "category": "question",
+   "en": [
+    "who"
+   ],
+   "ur": [
+    "کون"
+   ],
+   "hi": [],
+   "frames": 52,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/who.json"
+  },
+  {
+   "id": "how",
+   "label": "pk-hfad-1_kesa",
+   "category": "question",
+   "en": [
+    "how(masculine-کیسا)"
+   ],
+   "ur": [
+    "کیسا"
+   ],
+   "hi": [
+    "कैसा"
+   ],
+   "frames": 56,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/how.json"
+  },
+  {
+   "id": "friend",
+   "label": "pk-hfad-1_friend",
+   "category": "person",
+   "en": [
+    "friend"
+   ],
+   "ur": [
+    "دوست",
+    "دوستی",
+    "سہیلی",
+    "فرینڈ",
+    "یار"
+   ],
+   "hi": [
+    "दोस्त",
+    "मित्र"
+   ],
+   "frames": 45,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/friend.json"
+  },
+  {
+   "id": "mother",
+   "label": "pk-hfad-1_mother",
+   "category": "person",
+   "en": [
+    "mother",
+    "mom",
+    "mama",
+    "mommy"
+   ],
+   "ur": [
+    "ماں",
+    "امی",
+    "ماما",
+    "والدہ",
+    "اماں"
+   ],
+   "hi": [],
+   "frames": 52,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/mother.json"
+  },
+  {
+   "id": "father",
+   "label": "pk-hfad-1_papa",
+   "category": "person",
+   "en": [
+    "papa",
+    "father",
+    "dad",
+    "daddy"
+   ],
+   "ur": [
+    "باپ",
+    "والد",
+    "ابا",
+    "ابو",
+    "پاپا"
+   ],
+   "hi": [
+    "पापा",
+    "पिता",
+    "पिताजी",
+    "बाप"
+   ],
+   "frames": 46,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/father.json"
+  },
+  {
+   "id": "brother",
+   "label": "pk-hfad-1_brother",
+   "category": "person",
+   "en": [
+    "brother"
+   ],
+   "ur": [
+    "بھائی",
+    "برادر",
+    "بھئی"
+   ],
+   "hi": [
+    "भाई",
+    "भई"
+   ],
+   "frames": 55,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/brother.json"
+  },
+  {
+   "id": "sister",
+   "label": "pk-hfad-1_sister",
+   "category": "person",
+   "en": [
+    "sister"
+   ],
+   "ur": [
+    "بہن",
+    "ہمشیرہ",
+    "آپا"
+   ],
+   "hi": [],
+   "frames": 48,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/sister.json"
+  },
+  {
+   "id": "doctor",
+   "label": "pk-hfad-1_doctor(physician)",
+   "category": "person",
+   "en": [
+    "doctor(physician)",
+    "physician",
+    "therapist"
+   ],
+   "ur": [
+    "طبیب",
+    "ڈاکٹر",
+    "معالج",
+    "تھراپسٹ",
+    "فزیشن"
+   ],
+   "hi": [],
+   "frames": 44,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/doctor.json"
+  },
+  {
+   "id": "teacher",
+   "label": "pk-hfad-1_teacher",
+   "category": "person",
+   "en": [
+    "teacher",
+    "instructor",
+    "professor",
+    "tutor"
+   ],
+   "ur": [
+    "استاد",
+    "اُستاد",
+    "استانی",
+    "اُستانی",
+    "ٹیچر",
+    "پروفیسر",
+    "انسٹرکٹر",
+    "معلم",
+    "مُعلم",
+    "معلمہ"
+   ],
+   "hi": [],
+   "frames": 47,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/teacher.json"
+  },
+  {
+   "id": "police",
+   "label": "pk-hfad-1_police-officer",
+   "category": "person",
+   "en": [
+    "police man",
+    "police woman",
+    "police officer",
+    "policeman",
+    "sepoy"
+   ],
+   "ur": [
+    "سپاہی",
+    "پولیس اہلکار",
+    "پولیس افسر"
+   ],
+   "hi": [],
+   "frames": 52,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/police.json"
+  },
+  {
+   "id": "beverage",
+   "label": "pk-hfad-1_beverage",
+   "category": "need",
+   "en": [
+    "beverage"
+   ],
+   "ur": [
+    "شربت",
+    "مشروب"
+   ],
+   "hi": [],
+   "frames": 46,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/beverage.json"
+  },
+  {
+   "id": "tea",
+   "label": "pk-hfad-1_tea",
+   "category": "need",
+   "en": [
+    "tea"
+   ],
+   "ur": [
+    "چائے"
+   ],
+   "hi": [
+    "चाय"
+   ],
+   "frames": 44,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/tea.json"
+  },
+  {
+   "id": "milk",
+   "label": "pk-hfad-1_milk",
+   "category": "need",
+   "en": [
+    "milk"
+   ],
+   "ur": [
+    "دودھ",
+    "دُودھ"
+   ],
+   "hi": [],
+   "frames": 44,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/milk.json"
+  },
+  {
+   "id": "juice",
+   "label": "pk-hfad-1_juice",
+   "category": "need",
+   "en": [
+    "juice"
+   ],
+   "ur": [
+    "جوس",
+    "رس"
+   ],
+   "hi": [],
+   "frames": 54,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/juice.json"
+  },
+  {
+   "id": "bread",
+   "label": "pk-hfad-1_bread",
+   "category": "need",
+   "en": [
+    "bread"
+   ],
+   "ur": [
+    "ڈبل روٹی"
+   ],
+   "hi": [],
+   "frames": 87,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/bread.json"
+  },
+  {
+   "id": "roti",
+   "label": "pk-hfad-1_roti",
+   "category": "need",
+   "en": [
+    "roti",
+    "chapati",
+    "flatbread(roti)"
+   ],
+   "ur": [
+    "روٹی",
+    "چپاتی"
+   ],
+   "hi": [],
+   "frames": 52,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/roti.json"
+  },
+  {
+   "id": "rice",
+   "label": "pk-hfad-1_rice",
+   "category": "need",
+   "en": [
+    "rice"
+   ],
+   "ur": [
+    "چاول",
+    "چاولوں"
+   ],
+   "hi": [],
+   "frames": 65,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/rice.json"
+  },
+  {
+   "id": "washroom",
+   "label": "pk-hfad-1_washroom",
+   "category": "need",
+   "en": [
+    "washroom",
+    "bathroom",
+    "toilet"
+   ],
+   "ur": [
+    "واش روم",
+    "غسل خانہ",
+    "باتھ روم",
+    "بیت الخلاء",
+    "ٹوائلٹ"
+   ],
+   "hi": [],
+   "frames": 63,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/washroom.json"
+  },
+  {
+   "id": "medication",
+   "label": "pk-hfad-1_medication",
+   "category": "health",
+   "en": [
+    "medicine(drug)",
+    "medication"
+   ],
+   "ur": [
+    "دوا",
+    "دوائی"
+   ],
+   "hi": [],
+   "frames": 57,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/medication.json"
+  },
+  {
+   "id": "ill",
+   "label": "pk-hfad-1_ill",
+   "category": "health",
+   "en": [
+    "ill",
+    "sick"
+   ],
+   "ur": [
+    "بیمار",
+    "بیماری"
+   ],
+   "hi": [],
+   "frames": 47,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/ill.json"
+  },
+  {
+   "id": "unwell",
+   "label": "pk-hfad-1_unwell",
+   "category": "health",
+   "en": [
+    "unwell"
+   ],
+   "ur": [
+    "بے حال",
+    "بےحال",
+    "بدحال",
+    "خستہ حال"
+   ],
+   "hi": [],
+   "frames": 35,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/unwell.json"
+  },
+  {
+   "id": "patient",
+   "label": "pk-hfad-1_patient(sick)",
+   "category": "health",
+   "en": [
+    "patient(sick)"
+   ],
+   "ur": [
+    "مریض"
+   ],
+   "hi": [],
+   "frames": 55,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/patient.json"
+  },
+  {
+   "id": "emergency",
+   "label": "pk-hfad-1_emergency",
+   "category": "health",
+   "en": [
+    "emergency"
+   ],
+   "ur": [
+    "ایمرجنسی",
+    "ہنگامی حالت",
+    "ہنگامی صورتحال"
+   ],
+   "hi": [],
+   "frames": 67,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/emergency.json"
+  },
+  {
+   "id": "ambulance",
+   "label": "pk-hfad-1_ambulance",
+   "category": "health",
+   "en": [
+    "ambulance"
+   ],
+   "ur": [
+    "ایمبولینس"
+   ],
+   "hi": [
+    "एम्बुलेंस"
+   ],
+   "frames": 46,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/ambulance.json"
+  },
+  {
+   "id": "hospital",
+   "label": "pk-hfad-1_hospital",
+   "category": "place",
+   "en": [
+    "hospital"
+   ],
+   "ur": [
+    "ہسپتال",
+    "اسپتال",
+    "علاج گاہ",
+    "شفاخانہ",
+    "شفاخانے",
+    "ہاسپٹل"
+   ],
+   "hi": [],
+   "frames": 58,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/hospital.json"
+  },
+  {
+   "id": "house",
+   "label": "pk-hfad-1_house",
+   "category": "place",
+   "en": [
+    "house",
+    "home",
+    "residence"
+   ],
+   "ur": [
+    "گھر",
+    "رہائش گاہ",
+    "مکان"
+   ],
+   "hi": [],
+   "frames": 52,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/house.json"
+  },
+  {
+   "id": "school",
+   "label": "pk-hfad-1_school",
+   "category": "place",
+   "en": [
+    "school"
+   ],
+   "ur": [
+    "اسکول",
+    "سکول"
+   ],
+   "hi": [],
+   "frames": 53,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/school.json"
+  },
+  {
+   "id": "here",
+   "label": "pk-hfad-1_here",
+   "category": "place",
+   "en": [
+    "here"
+   ],
+   "ur": [
+    "یہاں",
+    "یہیں",
+    "ادھر(یہاں)",
+    "اِدھر"
+   ],
+   "hi": [],
+   "frames": 43,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/here.json"
+  },
+  {
+   "id": "there",
+   "label": "pk-hfad-1_there",
+   "category": "place",
+   "en": [
+    "there"
+   ],
+   "ur": [
+    "وہاں",
+    "وہیں",
+    "ادھر(وہاں)",
+    "اُدھر"
+   ],
+   "hi": [],
+   "frames": 53,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/there.json"
+  },
+  {
+   "id": "good",
+   "label": "pk-hfad-1_good",
+   "category": "response",
+   "en": [
+    "good",
+    "great",
+    "👍"
+   ],
+   "ur": [
+    "اچھا",
+    "اچھی",
+    "اچھے",
+    "ٹھیک",
+    "شاندار",
+    "کمال",
+    "زبردست",
+    "عمدہ",
+    "👍"
+   ],
+   "hi": [
+    "ठीक",
+    "अच्छा",
+    "अच्छी",
+    "अच्छे",
+    "बढ़िया"
+   ],
+   "frames": 35,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/good.json"
+  },
+  {
+   "id": "not",
+   "label": "pk-hfad-1_not",
+   "category": "response",
+   "en": [
+    "no",
+    "not",
+    "green",
+    "greenish",
+    "leaf"
+   ],
+   "ur": [
+    "نہیں",
+    "نہ",
+    "پتا(پودا)",
+    "پتے(پودا)",
+    "پتی(پودا)",
+    "سبز",
+    "ہرا(سبز)",
+    "ہری",
+    "ہرے"
+   ],
+   "hi": [
+    "नहीं",
+    "नही"
+   ],
+   "frames": 39,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/not.json"
+  },
+  {
+   "id": "wait",
+   "label": "pk-hfad-1_wait",
+   "category": "response",
+   "en": [
+    "wait",
+    "waiting",
+    "anticipate",
+    "anticipation"
+   ],
+   "ur": [
+    "انتظار",
+    "اِنتظار",
+    "منتظر"
+   ],
+   "hi": [],
+   "frames": 36,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/wait.json"
+  },
+  {
+   "id": "again",
+   "label": "pk-hfad-1_again",
+   "category": "response",
+   "en": [
+    "again"
+   ],
+   "ur": [
+    "دوبارہ",
+    "پھر سے"
+   ],
+   "hi": [],
+   "frames": 46,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/again.json"
+  },
+  {
+   "id": "hurry",
+   "label": "pk-hfad-1_hurry",
+   "category": "response",
+   "en": [
+    "hurry",
+    "early",
+    "haste",
+    "soon"
+   ],
+   "ur": [
+    "جلدی",
+    "فوری",
+    "فورا",
+    "فوراً"
+   ],
+   "hi": [
+    "जल्दी",
+    "जल्द"
+   ],
+   "frames": 43,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/hurry.json"
+  },
+  {
+   "id": "quick",
+   "label": "pk-hfad-1_quick",
+   "category": "response",
+   "en": [
+    "quick",
+    "fast(quick)",
+    "quickly",
+    "rapid(quick)",
+    "speedy",
+    "rapidly",
+    "swiftly"
+   ],
+   "ur": [
+    "تیز",
+    "تیزی"
+   ],
+   "hi": [],
+   "frames": 47,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/quick.json"
+  },
+  {
+   "id": "forgive",
+   "label": "pk-hfad-1_forgive",
+   "category": "response",
+   "en": [
+    "forgive",
+    "forgiveness",
+    "pardon",
+    "amnesty",
+    "apology",
+    "apologize"
+   ],
+   "ur": [
+    "معاف",
+    "معافی",
+    "معذرت"
+   ],
+   "hi": [],
+   "frames": 47,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/forgive.json"
+  },
+  {
+   "id": "excuse",
+   "label": "pk-hfad-1_excuse(justification)",
+   "category": "response",
+   "en": [
+    "excuse(justification)"
+   ],
+   "ur": [
+    "بہانہ",
+    "بہانے(بہانہ)"
+   ],
+   "hi": [],
+   "frames": 57,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/excuse.json"
+  },
+  {
+   "id": "safe",
+   "label": "pk-hfad-1_safe",
+   "category": "response",
+   "en": [
+    "safe",
+    "safety",
+    "protected",
+    "protection",
+    "secure",
+    "security"
+   ],
+   "ur": [
+    "سلامت",
+    "سلامتی",
+    "محفوظ",
+    "حفاظت"
+   ],
+   "hi": [],
+   "frames": 60,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/safe.json"
+  },
+  {
+   "id": "trouble",
+   "label": "pk-hfad-1_trouble",
+   "category": "response",
+   "en": [
+    "trouble",
+    "problem"
+   ],
+   "ur": [
+    "مصیبت",
+    "مسئلہ",
+    "مسئلے"
+   ],
+   "hi": [],
+   "frames": 41,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/trouble.json"
+  },
+  {
+   "id": "difficult",
+   "label": "pk-hfad-1_difficult",
+   "category": "response",
+   "en": [
+    "difficult",
+    "difficulty",
+    "hardship"
+   ],
+   "ur": [
+    "مشکل",
+    "دشواری",
+    "دشوار",
+    "کٹھن"
+   ],
+   "hi": [],
+   "frames": 46,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/difficult.json"
+  },
+  {
+   "id": "easy",
+   "label": "pk-hfad-1_easy",
+   "category": "response",
+   "en": [
+    "easy",
+    "ease",
+    "easiness",
+    "easily"
+   ],
+   "ur": [
+    "آسان",
+    "آساں",
+    "آسانی",
+    "سہل"
+   ],
+   "hi": [],
+   "frames": 53,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/easy.json"
+  },
+  {
+   "id": "today",
+   "label": "pk-hfad-1_today",
+   "category": "time",
+   "en": [
+    "today"
+   ],
+   "ur": [
+    "آج"
+   ],
+   "hi": [
+    "आज"
+   ],
+   "frames": 41,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/today.json"
+  },
+  {
+   "id": "tomorrow",
+   "label": "pk-hfad-1_tomorrow",
+   "category": "time",
+   "en": [
+    "tomorrow"
+   ],
+   "ur": [
+    "کل(آئندہ-دن)"
+   ],
+   "hi": [],
+   "frames": 35,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/tomorrow.json"
+  },
+  {
+   "id": "morning",
+   "label": "pk-hfad-1_morning",
+   "category": "time",
+   "en": [
+    "morning"
+   ],
+   "ur": [
+    "صبح",
+    "صبح سویرے",
+    "سویرے"
+   ],
+   "hi": [],
+   "frames": 32,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/morning.json"
+  },
+  {
+   "id": "evening",
+   "label": "pk-hfad-1_evening",
+   "category": "time",
+   "en": [
+    "evening"
+   ],
+   "ur": [
+    "شام(وقت)"
+   ],
+   "hi": [],
+   "frames": 43,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/evening.json"
+  },
+  {
+   "id": "night",
+   "label": "pk-hfad-1_night",
+   "category": "time",
+   "en": [
+    "night"
+   ],
+   "ur": [
+    "رات",
+    "شب"
+   ],
+   "hi": [
+    "रात"
+   ],
+   "frames": 47,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/night.json"
+  },
+  {
+   "id": "time",
+   "label": "pk-hfad-1_time",
+   "category": "time",
+   "en": [
+    "time"
+   ],
+   "ur": [
+    "وقت"
+   ],
+   "hi": [
+    "समय",
+    "वक्त"
+   ],
+   "frames": 43,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/time.json"
+  },
+  {
+   "id": "hot",
+   "label": "pk-hfad-1_hot",
+   "category": "everyday",
+   "en": [
+    "hot",
+    "warm"
+   ],
+   "ur": [
+    "گرم"
+   ],
+   "hi": [],
+   "frames": 39,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/hot.json"
+  },
+  {
+   "id": "cold",
+   "label": "pk-hfad-1_cold",
+   "category": "everyday",
+   "en": [
+    "cold",
+    "cool",
+    "chill",
+    "chilled",
+    "chilly",
+    "winter"
+   ],
+   "ur": [
+    "سردی",
+    "سرد",
+    "سرما",
+    "ٹھنڈ",
+    "ٹھنڈا",
+    "ٹھنڈے",
+    "ٹھنڈی",
+    "ٹھنڈک"
+   ],
+   "hi": [],
+   "frames": 39,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/cold.json"
+  },
+  {
+   "id": "work",
+   "label": "pk-hfad-1_work",
+   "category": "everyday",
+   "en": [
+    "work",
+    "task"
+   ],
+   "ur": [
+    "کام"
+   ],
+   "hi": [
+    "काम"
+   ],
+   "frames": 41,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/work.json"
+  },
+  {
+   "id": "happy",
+   "label": "pk-hfad-1_happy-talk",
+   "category": "feeling",
+   "en": [
+    "happy talk",
+    "happytalk",
+    "banter"
+   ],
+   "ur": [
+    "خوش کلامی"
+   ],
+   "hi": [],
+   "frames": 54,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/happy.json"
+  },
+  {
+   "id": "unhappy",
+   "label": "pk-hfad-1_unhappy",
+   "category": "feeling",
+   "en": [
+    "unhappy",
+    "sad",
+    "saddened",
+    "saddening",
+    "depression",
+    "depressed",
+    "depressing",
+    "sadness",
+    "sorrow",
+    "sorrowful"
+   ],
+   "ur": [
+    "اداس",
+    "اُداس",
+    "اداسی",
+    "اُداسی",
+    "ناخوش",
+    "ناخوشی",
+    "افسوس",
+    "افسردہ",
+    "افسوسناک",
+    "دکھ",
+    "دُکھ",
+    "دکھی",
+    "دُکھی"
+   ],
+   "hi": [],
+   "frames": 40,
+   "hands": "right",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/unhappy.json"
+  },
+  {
+   "id": "angry",
+   "label": "pk-hfad-1_angry(displeased)",
+   "category": "feeling",
+   "en": [
+    "angry(displeased)",
+    "offended",
+    "annoyed"
+   ],
+   "ur": [
+    "ناراض",
+    "ناراضی",
+    "ناراضگی",
+    "خفا"
+   ],
+   "hi": [],
+   "frames": 41,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/angry.json"
+  },
+  {
+   "id": "worry",
+   "label": "pk-hfad-1_worry",
+   "category": "feeling",
+   "en": [
+    "worry",
+    "worried"
+   ],
+   "ur": [
+    "فکر",
+    "فکر مند",
+    "فکرمند"
+   ],
+   "hi": [],
+   "frames": 47,
+   "hands": "both",
+   "recognition": false,
+   "animation": "development",
+   "file": "signs/worry.json"
+  }
+ ]
+}

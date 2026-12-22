@@ -45,6 +45,14 @@ No `gh`. Playwright is not installed; headless Chrome via CDP works (see Testing
 - `voice.js`: Web Speech TTS, Urdu -> Hindi voice -> English fallback.
 - `ui.js`, `checks.js`: overlay, shortcuts, device checks, service worker registration.
 - `sw.js`: precaches everything (~46 MB incl. both MediaPipe models) for offline use.
+- `data/vocabulary.json` (index: id, label, en/ur/hi words, category, frames, hands,
+  recognition flag, animation state) + `data/signs/<id>.json` (frames of 225 int16 mm:
+  pose 33 + left 21 + right 21, xyz; hands centred on their own origin, attach to wrist
+  15/16; missing hand = zeros). 65 signs, 2.2 MB, loaded lazily. Built by
+  `tools/build_signs.py <world.zip> <mapping.json>` from the HFAD release (URLs in the
+  script); raw data stays in `data/raw/` or scratch, never committed.
+- `tools/sign-viewer.html`: developer stick-figure player for the sign files (not linked
+  from the app).
 - Data: HFAD (Hamza Foundation Academy for the Deaf) PSL dictionary via
   sign-language-datasets, CC BY 4.0; one performer per sign. MediaPipe Apache 2.0.
 
@@ -55,6 +63,7 @@ http://127.0.0.1:8000/ (or double-click `start-demo.bat`). `file://` disables th
 ## Testing
 - Matcher baseline: `node tests/matcher-baseline.js .` (no deps). Loads
   `psl-templates.js` with `new Function`, requires `psl-matcher.js`.
+- Data files: `node tests/data-check.js` (schema, sizes, hand presence).
 - End to end: `node tests/e2e-headless.js` (server on :8000, Chrome at default path);
   `--quick` skips the slow sample clips. Headless Chrome + CDP from Node, no deps. Kills
   its own browser tree and profile on exit (an earlier version leaked Chrome processes).
@@ -106,9 +115,19 @@ Also: Process Video with zero frames read now says "could not be analysed, try a
 instead of "no clear sign" (seen once under heavy load in headless; not reproduced).
 `node tests/e2e-headless.js --only welcome` runs one clip.
 
+## Phase 5 (2026-12-23): dataset organised, measured facts about HFAD world landmarks
+788 signs, 27-169 frames (median 51 = 2.0 s at 25 fps). Hand block 33 = left, 54 = right
+(verified against the pose's own wrist/index/pinky points). Missing hand = all zeros.
+Hand blocks are centred on their own origin (centroid ~0), so players must move them to
+the pose wrist. Right wrist jitter median 12.5 mm/frame, p90 42 mm: smoothing needed for
+the character. Hands are "missing" in rest frames (hands down), present ~60% of frames.
+Mapping file has 776 of 788 labels; one selected sign needed a manual word override.
+Starter vocabulary: 65 everyday signs (need, health, person, question, response, time,
+place, feeling), all `animation: development` (no Deaf-signer review yet).
+
 ## State
-Phases 1-3 approved. Phase 4 implemented, awaiting owner approval.
-Next: Phase 5 (dataset organisation: download HFAD world landmarks 22 MB [ask first],
-build data/vocabulary.json + data/signs/, inspect landmark quality for the character).
+Phases 1-4 approved. Phase 5 implemented, awaiting owner approval.
+Next: Phase 6 (speech recognition: Shruti-ONNX int8 Urdu benchmark on this laptop; ~70 MB
+download, ask first) or Phase 8 could be pulled earlier since the data is ready.
 Note: a separate Claude session in Downloads/zelvastylegerman launches Godot windows;
 unrelated to this project.
