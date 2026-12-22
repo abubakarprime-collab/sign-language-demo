@@ -94,6 +94,8 @@
     answerCard.setAttribute("data-sample", a && a.sampleLabel ? "1" : "0");
     voice.setAnswer(a);
     if (a && speakIt) { voice.speakNow(); }
+    // A final answer is also one turn of the conversation (conversation.js).
+    if (a && speakIt && window.Conversation) { window.Conversation.addSign(a, sampleKey ? "sample" : "camera"); }
   }
   function stageSet(state, opts) { if (window.PSLStage) { window.PSLStage.set(state, opts); } }
   function stageProgress(pct) { if (window.PSLStage && window.PSLStage.progress) { window.PSLStage.progress(pct); } }
@@ -490,6 +492,12 @@
       });
     }).then(function (walk) {
       if (myRun !== runId) { done(); return; }
+      if (!analysed) {   // playback never delivered a frame: not a recognition result
+        setAnswer(null);
+        setProgress("");
+        done("The video could not be analysed: no frames were read. Tap Process Video to try again.");
+        return;
+      }
       var partial = walk && walk.stalled
         ? " Analysis stopped early because the tracker stopped responding, so only the first " + lastTime.toFixed(1) + " s were checked."
         : "";

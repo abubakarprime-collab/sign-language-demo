@@ -38,6 +38,9 @@ No `gh`. Playwright is not installed; headless Chrome via CDP works (see Testing
 - `psl-video.js`: Record Video (MediaRecorder, 20 s max), Upload Video (100 MB max),
   Process Video frame by frame (0.04 s steps, 640 px), sample clips, answer + voice.
 - `psl-robust.js`: gap filling, trimmed windows, joining split segments for Process Video.
+- `conversation.js`: conversation log in PSL mode. `psl-video.js` `setAnswer()` adds every
+  final answer as a signer turn (sample clips marked as sample); typed replies (Urdu or
+  English, `dir=auto`) are the hearing person's turns. In-page only, Clear wipes it.
 - `recognition.js` + `app.js`: ASL A/B/L/V/Y from one photo with MediaPipe Hands + rules.
 - `voice.js`: Web Speech TTS, Urdu -> Hindi voice -> English fallback.
 - `ui.js`, `checks.js`: overlay, shortcuts, device checks, service worker registration.
@@ -93,7 +96,19 @@ Data: data/vocabulary.json + data/signs/<id>.json + data/expressions.json, no bu
 Translation: whole-expression matching only. psl.org.pk/deafreach: all rights reserved,
 not used without permission.
 
+## Phase 4 (2026-12-23): conversation strip with typed replies
+Added `conversation.js` + a Conversation panel below the PSL workspace. Headless tests:
+typed English and Urdu replies, clear, sample clips logged as "sample" turns. Not done on
+purpose: no storage, no turn timer, no translation of typed text (Phase 7 maps it to
+validated PSL expressions), no character (Phase 8). The panel sits below the fold; when
+the character arrives it moves up as the signer's main view.
+Also: Process Video with zero frames read now says "could not be analysed, try again"
+instead of "no clear sign" (seen once under heavy load in headless; not reproduced).
+`node tests/e2e-headless.js --only welcome` runs one clip.
+
 ## State
-Phases 1-2 approved. Phase 3 implemented, awaiting owner approval.
-Next: Phase 4 (two-way interface, typed replies). Note: a separate Claude session in
-Downloads/zelvastylegerman launches Godot windows; unrelated to this project.
+Phases 1-3 approved. Phase 4 implemented, awaiting owner approval.
+Next: Phase 5 (dataset organisation: download HFAD world landmarks 22 MB [ask first],
+build data/vocabulary.json + data/signs/, inspect landmark quality for the character).
+Note: a separate Claude session in Downloads/zelvastylegerman launches Godot windows;
+unrelated to this project.

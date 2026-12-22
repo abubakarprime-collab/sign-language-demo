@@ -5,6 +5,7 @@ const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const URL_ = "http://127.0.0.1:8000/";
 const prof = process.env.TEMP + "/psl-e2e-profile-" + process.pid; // fresh profile each run: no stale service-worker cache
 const QUICK = process.argv.includes("--quick");   // skip the slow sample-clip runs
+const ONLY = process.argv[process.argv.indexOf("--only") + 1];   // --only thirst: run one sample clip
 const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 // Browser.close leaves utility processes behind for a moment and chrome.kill() only ends
 // the launcher, so kill every chrome process that uses this run's profile, then drop it.
@@ -59,12 +60,33 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const a = JSON.parse(after), cs = JSON.parse(clearState);
   const cancelOk = cs.busy && cs.clearEnabled && cs.label === "Cancel" && !stillBusy && a.answer === "No answer yet." && /cancelled/.test(a.status) && a.outcomes && a.samplesEnabled && a.label === "Clear Video";
   console.log((cancelOk ? "PASS" : "FAIL") + " cancel-while-processing (" + (Date.now() - c0) + " ms to stop):", clearState, after);
-  for (const key of QUICK ? [] : ["help", "thirst", "welcome"]) {
+  // Conversation: typed replies (English, then Urdu), then clear.
+  await ev("document.getElementById('replyText').value = 'Do you need water?'; document.getElementById('replyForm').requestSubmit(); 1");
+  await ev("document.getElementById('replyText').value = 'کیا آپ کو پانی چاہیے؟'; document.getElementById('replyForm').requestSubmit(); 1");
+  const conv = JSON.parse(await ev("JSON.stringify({n: document.querySelectorAll('#convLog .turn-typed').length, first: document.querySelector('#convLog .turn-en').textContent, urLang: document.querySelectorAll('#convLog .turn-en')[1].lang, cleared: document.getElementById('replyText').value === '', clearEnabled: !document.getElementById('convClearBtn').disabled, emptyHidden: document.getElementById('convEmpty').hidden})"));
+  const convOk = conv.n === 2 && conv.first === "Do you need water?" && conv.urLang === "ur" && conv.cleared && conv.clearEnabled && conv.emptyHidden;
+  console.log((convOk ? "PASS" : "FAIL") + " typed replies:", JSON.stringify(conv));
+  const SAMPLES = QUICK ? [] : ["help", "thirst", "welcome"].filter(k => !ONLY || k === ONLY);
+  for (const key of SAMPLES) {
     await ev("window.__pslLastOutcomes = undefined; document.querySelector('[data-sample=\"" + key + "\"]').click(); 1");
     const s = Date.now(); let out;
     for (let i = 0; i < 360; i++) { out = await ev("window.__pslLastOutcomes ? JSON.stringify(window.__pslLastOutcomes.map(o=>({status:o.status,sign:o.sign,reason:o.reason,score:+o.score.toFixed(3),window:o.window}))) : null"); if (out) break; await sleep(500); }
     console.log(`sample ${key}: ${(Date.now() - s)} ms ->`, out, "| answer:", await ev("document.getElementById('pslAnswerEn').textContent"), "/", await ev("document.getElementById('pslAnswerUr').textContent"));
     console.log("   progress:", await ev("document.getElementById('pslProgressText').textContent"));
+  }
+  if (!QUICK) {
+    const sampleTurns = await ev("document.querySelectorAll('#convLog .turn-sample').length");
+    console.log((sampleTurns === SAMPLES.length ? "PASS" : "FAIL") + " sample clips logged as sample turns, not messages:", sampleTurns, "of", SAMPLES.length);
+  }
+  await ev("document.getElementById('convClearBtn').click(); 1");
+  const clr = JSON.parse(await ev("JSON.stringify({n: document.querySelectorAll('#convLog li').length, emptyShown: !document.getElementById('convEmpty').hidden, clearDisabled: document.getElementById('convClearBtn').disabled})"));
+  console.log((clr.n === 0 && clr.emptyShown && clr.clearDisabled ? "PASS" : "FAIL") + " clear conversation:", JSON.stringify(clr));
+  const shotIdx = process.argv.indexOf("--shot");
+  if (shotIdx > 0) {   // full-page screenshot for a visual check
+    await ev("document.getElementById('replyText').value = 'Do you need water?'; document.getElementById('replyForm').requestSubmit(); document.getElementById('convTitle').scrollIntoView(); 1");
+    const shot = await send("Page.captureScreenshot", { format: "png", captureBeyondViewport: true });
+    fs.writeFileSync(process.argv[shotIdx + 1], Buffer.from(shot.result.data, "base64"));
+    console.log("screenshot saved:", process.argv[shotIdx + 1]);
   }
   console.log("mem (MB):", await ev("performance.memory ? Math.round(performance.memory.usedJSHeapSize/1048576) : 'n/a'"));
   console.log("--- http errors ---"); bad.forEach(b => console.log(b)); if (!bad.length) console.log("(none)");

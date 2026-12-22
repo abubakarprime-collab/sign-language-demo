@@ -17,6 +17,8 @@ tracker files (vendor/) and fonts, ships in this folder, so it runs with no inte
   reference clips, no camera needed. If the tracker cannot run, the clip plays and the card
   shows "Sample clip label" so it is never presented as a live result.
 - F = full screen.
+- Conversation panel (below the camera): recognised signs appear as the signer's turns;
+  the hearing person types a reply in Urdu or English and it is shown large. Nothing is saved.
 
 Credits: PSL reference clips and templates, Hamza Foundation Academy for the Deaf (CC BY 4.0).
 MediaPipe (Apache 2.0). Inter and Noto Nastaliq Urdu fonts (SIL OFL).

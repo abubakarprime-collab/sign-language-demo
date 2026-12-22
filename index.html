@@ -143,6 +143,22 @@
         </aside>
       </div>
 
+      <section class="panel conversation" aria-labelledby="convTitle">
+        <h2 id="convTitle">Conversation</h2>
+        <p class="muted">Recognised signs appear here as the signer's turns. The hearing person replies by typing; the reply is shown large for the signer to read. Nothing is saved.</p>
+        <ol id="convLog" class="conv-log" aria-live="polite" aria-label="Conversation turns"></ol>
+        <p id="convEmpty" class="conv-empty">No turns yet. Record a sign, or type a reply below.</p>
+        <form id="replyForm" class="reply-form">
+          <label for="replyText" class="group-title">Hearing person: type a reply (Urdu or English)</label>
+          <textarea id="replyText" rows="2" maxlength="500" dir="auto" placeholder="Type here, then press Enter" autocomplete="off"></textarea>
+          <div class="button-row">
+            <button type="submit" class="btn btn-primary">Send reply</button>
+            <button type="button" id="convClearBtn" class="btn btn-ghost" disabled>Clear conversation</button>
+          </div>
+          <p class="note">Signed playback by an animated character is not available yet; replies are shown as text.</p>
+        </form>
+      </section>
+
       <section class="panel">
         <h2>The three signs</h2>
         <p class="muted">Reference performances our recognition compares against. Watching one is not a recognition result.</p>
@@ -261,6 +277,7 @@
   <script src="psl-robust.js"></script>
   <script src="psl.js"></script>
   <script src="psl-video.js"></script>
+  <script src="conversation.js"></script>
   <script src="checks.js"></script>
 </body>
 </html>

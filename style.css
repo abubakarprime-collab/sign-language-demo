@@ -293,6 +293,23 @@ button.sample-btn:disabled { background: #f3f4f6; opacity: 0.6; }
 .footer p { margin: 0; }
 
 /* ---------- Small screens ---------- */
+/* ---------- conversation ---------- */
+.conv-log { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; max-height: 50vh; overflow-y: auto; }
+.turn { border: 1px solid #d9dee3; border-radius: 8px; padding: 10px 14px; background: #f9fafb; max-width: 85%; }
+.turn-camera { align-self: flex-start; border-left: 4px solid #0f766e; }
+.turn-typed { align-self: flex-end; border-right: 4px solid #1d4ed8; background: #eff6ff; }
+.turn-sample { align-self: flex-start; border: 2px dashed #d97706; background: #fffbeb; }
+.turn[data-kind="unclear"], .turn[data-kind="unsure"] { background: #fffbeb; border-color: #d97706; }
+.turn-who { font-size: 0.8rem; color: #555; }
+.turn-en { margin: 2px 0 0; font-size: 1.6rem; font-weight: bold; line-height: 1.25; overflow-wrap: anywhere; }
+.turn-en[lang="ur"], .turn-ur { font-family: "Noto Nastaliq Urdu", serif; line-height: 1.9; }
+.turn-ur { margin: 4px 0 0; font-size: 1.4rem; }
+.turn[data-kind="unclear"] .turn-en, .turn[data-kind="unclear"] .turn-ur { font-size: 1.1rem; font-weight: normal; }
+.conv-empty { margin: 0; color: #555; }
+.reply-form { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+.reply-form textarea { font: inherit; font-size: 1.2rem; padding: 10px; border: 2px solid #c4c9ce; border-radius: 6px; resize: vertical; min-height: 3em; }
+.reply-form textarea:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
 @media (max-height: 800px) and (min-width: 901px) {
   .steps { display: none; }
 }
