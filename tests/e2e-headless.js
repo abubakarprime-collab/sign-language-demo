@@ -66,6 +66,13 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const conv = JSON.parse(await ev("JSON.stringify({n: document.querySelectorAll('#convLog .turn-typed').length, first: document.querySelector('#convLog .turn-en').textContent, urLang: document.querySelectorAll('#convLog .turn-en')[1].lang, cleared: document.getElementById('replyText').value === '', clearEnabled: !document.getElementById('convClearBtn').disabled, emptyHidden: document.getElementById('convEmpty').hidden})"));
   const convOk = conv.n === 2 && conv.first === "Do you need water?" && conv.urLang === "ur" && conv.cleared && conv.clearEnabled && conv.emptyHidden;
   console.log((convOk ? "PASS" : "FAIL") + " typed replies:", JSON.stringify(conv));
+  // Speech: the whole browser path (module worker, ORT wasm, decodeAudioData) on a known English clip.
+  if (!QUICK || process.argv.includes("--speech")) {
+    const s0 = Date.now();
+    const sp = JSON.parse(await ev("(async () => { try { const b = await (await fetch('tests/speech-clips/en_us-5.wav')).blob(); const r = await window.Speech.transcribeBlob(b); return JSON.stringify({text: r.text, language: r.language, ms: r.ms, loadMs: r.loadMs}); } catch (e) { return JSON.stringify({error: String(e)}); } })()"));
+    const spOk = sp.language === "en" && /african islands/.test(sp.text || "");
+    console.log((spOk ? "PASS" : "FAIL") + " speech transcription (" + (Date.now() - s0) + " ms total):", JSON.stringify(sp));
+  }
   const SAMPLES = QUICK ? [] : ["help", "thirst", "welcome"].filter(k => !ONLY || k === ONLY);
   for (const key of SAMPLES) {
     await ev("window.__pslLastOutcomes = undefined; document.querySelector('[data-sample=\"" + key + "\"]').click(); 1");

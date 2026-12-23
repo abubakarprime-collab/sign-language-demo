@@ -149,13 +149,15 @@
         <ol id="convLog" class="conv-log" aria-live="polite" aria-label="Conversation turns"></ol>
         <p id="convEmpty" class="conv-empty">No turns yet. Record a sign, or type a reply below.</p>
         <form id="replyForm" class="reply-form">
-          <label for="replyText" class="group-title">Hearing person: type a reply (Urdu or English)</label>
+          <label for="replyText" class="group-title">Hearing person: speak or type a reply (Urdu or English)</label>
           <textarea id="replyText" rows="2" maxlength="500" dir="auto" placeholder="Type here, then press Enter" autocomplete="off"></textarea>
           <div class="button-row">
+            <button type="button" id="micBtn" class="btn btn-ghost">🎤 Speak (Urdu / English)</button>
             <button type="submit" class="btn btn-primary">Send reply</button>
             <button type="button" id="convClearBtn" class="btn btn-ghost" disabled>Clear conversation</button>
           </div>
-          <p class="note">Signed playback by an animated character is not available yet; replies are shown as text.</p>
+          <p id="speechStatus" class="muted speech-status" aria-live="polite"></p>
+          <p class="note">Spoken words are recognised on this device and shown in the box for checking before you send them. Signed playback by an animated character is not available yet; replies are shown as text.</p>
         </form>
       </section>
 
@@ -278,6 +280,7 @@
   <script src="psl.js"></script>
   <script src="psl-video.js"></script>
   <script src="conversation.js"></script>
+  <script src="speech.js"></script>
   <script src="checks.js"></script>
 </body>
 </html>

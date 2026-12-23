@@ -42,7 +42,15 @@ No `gh`. Playwright is not installed; headless Chrome via CDP works (see Testing
   final answer as a signer turn (sample clips marked as sample); typed replies (Urdu or
   English, `dir=auto`) are the hearing person's turns. In-page only, Clear wipes it.
 - `recognition.js` + `app.js`: ASL A/B/L/V/Y from one photo with MediaPipe Hands + rules.
-- `voice.js`: Web Speech TTS, Urdu -> Hindi voice -> English fallback.
+- `voice.js`: Web Speech TTS, Urdu -> Hindi voice -> English fallback. Does not speak while
+  the microphone is open (`window.Speech.isRecording()`).
+- `speech.js` + `speech-worker.js` (module worker): mic button in the Conversation panel,
+  MediaRecorder up to 15 s -> OfflineAudioContext 16 kHz mono -> Shruti Urdu+English int8
+  model (`vendor/shruti/ur-int8/`, 53.5 MB) on onnxruntime-web 1.30.0 WASM, one thread
+  (`vendor/ort/`, 14 MB), greedy decoding via the vendored `shruti-onnx` 0.2.0 package
+  (`vendor/shruti/index.mjs`). Transcript goes into the reply box for review, never sent on
+  its own. Model loads on first click and is cached by the service worker on first use (not
+  precached). Exposes `window.Speech = { transcribeBlob, isRecording }`.
 - `ui.js`, `checks.js`: overlay, shortcuts, device checks, service worker registration.
 - `sw.js`: precaches everything (~46 MB incl. both MediaPipe models) for offline use.
 - `data/vocabulary.json` (index: id, label, en/ur/hi words, category, frames, hands,
@@ -64,8 +72,11 @@ http://127.0.0.1:8000/ (or double-click `start-demo.bat`). `file://` disables th
 - Matcher baseline: `node tests/matcher-baseline.js .` (no deps). Loads
   `psl-templates.js` with `new Function`, requires `psl-matcher.js`.
 - Data files: `node tests/data-check.js` (schema, sizes, hand presence).
+- Speech: `node tests/speech-bench.mjs [beams]` (Node, no browser): load time, memory, speed
+  and WER on `tests/speech-clips/` (4 FLEURS clips, CC BY 4.0). Run on an idle machine.
 - End to end: `node tests/e2e-headless.js` (server on :8000, Chrome at default path);
-  `--quick` skips the slow sample clips. Headless Chrome + CDP from Node, no deps. Kills
+  `--quick` skips the slow sample clips and the speech check (`--speech` adds it back).
+  Headless Chrome + CDP from Node, no deps. Kills
   its own browser tree and profile on exit (an earlier version leaked Chrome processes).
   Use `--use-angle=swiftshader --enable-unsafe-swiftshader` for WebGL; it is ~7 s/frame,
   so real-GPU timings must come from a human run.
@@ -125,9 +136,24 @@ Mapping file has 776 of 788 labels; one selected sign needed a manual word overr
 Starter vocabulary: 65 everyday signs (need, health, person, question, response, time,
 place, feeling), all `animation: development` (no Deaf-signer review yet).
 
+## Phase 6 (2026-12-23): on-device Urdu/English speech recognition
+Shruti int8 Urdu model (D1) vendored and wired as a Speak button. Measured on this laptop
+while two other Claude sessions kept the CPU at 100% and free RAM at 76 MB, so all timings
+are upper bounds: model load 34-57 s (graph optimisation "all"; "disabled" doubled it);
+Node process ~250 MB RSS with the model; 12 FLEURS clips (6 ur, 6 en, 102 s) Urdu WER 28-29%,
+English 21%; speed 1.5-2.8x real time while the CPU was shared, 0.56-0.86x real time (faster
+than speech) when it was not; in headless Chrome a 4.4 s English clip took 3.9 s and was
+transcribed word for word. Greedy and 5-beam gave the same WER, so greedy is used.
+English words inside Urdu speech come out in Latin script (e.g. "infection"), which the
+FLEURS WER counts as errors but is fine for expression matching. Language is auto-detected
+(ur/en) per utterance. FLEURS is in the model's training data: these clips measure speed
+and function only; real accuracy needs the team's own recordings (not done, needs people).
+Not done on purpose: no streaming/partial results, no Whisper fallback (Shruti passed), no
+Web Speech cloud opt-in, no translation of the transcript (Phase 7).
+
 ## State
-Phases 1-4 approved. Phase 5 implemented, awaiting owner approval.
-Next: Phase 6 (speech recognition: Shruti-ONNX int8 Urdu benchmark on this laptop; ~70 MB
-download, ask first) or Phase 8 could be pulled earlier since the data is ready.
+Phases 1-5 approved. Phase 6 implemented, awaiting owner approval.
+Next: Phase 7 (expressions.json + whole-expression matching of typed/spoken text) or
+Phase 8 (Three.js character, 0.8 MB download, ask first).
 Note: a separate Claude session in Downloads/zelvastylegerman launches Godot windows;
 unrelated to this project.

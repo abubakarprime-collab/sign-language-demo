@@ -309,6 +309,8 @@ button.sample-btn:disabled { background: #f3f4f6; opacity: 0.6; }
 .reply-form { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
 .reply-form textarea { font: inherit; font-size: 1.2rem; padding: 10px; border: 2px solid #c4c9ce; border-radius: 6px; resize: vertical; min-height: 3em; }
 .reply-form textarea:focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+.speech-status { margin: 0; }
+.speech-status:empty { display: none; }
 
 @media (max-height: 800px) and (min-width: 901px) {
   .steps { display: none; }

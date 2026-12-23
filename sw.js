@@ -2,12 +2,13 @@
 // Everything the demo needs, including the MediaPipe tracker files in
 // vendor/, is cached on the first visit, so the stage demo keeps
 // working if the venue Wi-Fi drops.
-// - vendor/, videos, images: cache first (they never change)
+// - vendor/, videos, images: cache first (they never change); the speech model
+//   (vendor/shruti, 68 MB) is not precached, it is cached on first use
 // - page code (html/css/js): network first with a 3 s limit, then cache
-var CACHE = "psl-polished-v5";
+var CACHE = "psl-polished-v6";
 var CORE = [
   "./", "./index.html", "./style.css", "./ui.js", "./checks.js", "./app.js", "./recognition.js",
-  "./psl.js", "./psl-video.js", "./conversation.js", "./voice.js", "./psl-matcher.js", "./psl-robust.js", "./psl-templates.js",
+  "./psl.js", "./psl-video.js", "./conversation.js", "./speech.js", "./speech-worker.js", "./voice.js", "./psl-matcher.js", "./psl-robust.js", "./psl-templates.js",
   "./manifest.webmanifest",
   "./fonts/noto-nastaliq-urdu-arabic-400-normal.woff2", "./fonts/noto-nastaliq-urdu-arabic-700-normal.woff2",
   "./img/logo-mark.png", "./img/favicon.png", "./img/icon-192.png", "./img/icon-512.png",

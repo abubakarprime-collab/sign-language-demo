@@ -13,6 +13,11 @@ Chosen: `udgamlabs/Shruti-ONNX`, Urdu model, `onnx-int8/` build, run with
 - Browser demo exists and works offline after first load (Space `udgamlabs/shruti-browser`).
 - Unknown: Urdu word error rate (the card gives none), speed on a Core i3. Phase 6
   starts with a benchmark on 10 real Urdu and 10 English clips recorded by the team.
+- Measured 2026-12-23 (Phase 6, CPU shared with other work): 12 FLEURS clips, Urdu WER
+  28-29%, English 21%, 1.5-2.8x real time in Node, faster than real time in Chrome on one
+  clip; load 44-57 s; ~200 MB for the model. Greedy = 5-beam WER, greedy kept. Decoding
+  code is the vendored `shruti-onnx` 0.2.0 package (Apache-2.0), not a reimplementation.
+  Team recordings are still needed for a real accuracy figure.
 
 Fallback: Whisper small fine-tuned for Urdu (community models report ~28-33% WER;
 zero-shot small 33.7%, base 53.7%, tiny 67.1% reported), ~180-250 MB, WASM speed
