@@ -194,10 +194,10 @@ only still frames were looked at, so motion on the Intel UHD, real full screen a
 playback need a human run. No Deaf PSL signer has seen it: everything is "development".
 
 ## State
-Phases 1-7 approved. Phase 8 implemented, awaiting owner approval.
+Phases 1-8 approved (Phase 8 on 2026-12-29, also pushed to `main`).
 GitHub: origin = abubakarprime-collab/sign-language-demo (public). Completed phases are pushed
 to `development` (owner instruction 2026-12-29). `main` is the live GitHub Pages site and has
-Phases 1-7 (merge c232123); pushing a later phase to `main` needs the owner's yes.
+Phases 1-8; pushing a later phase to `main` needs the owner's yes.
 Next: Phase 9 (character animation and linguistic validation; needs a Deaf PSL signer).
 Note: a separate Claude session in Downloads/zelvastylegerman launches Godot windows;
 unrelated to this project.
