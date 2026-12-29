@@ -66,6 +66,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const conv = JSON.parse(await ev("JSON.stringify({n: document.querySelectorAll('#convLog .turn-typed').length, first: document.querySelector('#convLog .turn-en').textContent, urLang: document.querySelectorAll('#convLog .turn-en')[1].lang, cleared: document.getElementById('replyText').value === '', clearEnabled: !document.getElementById('convClearBtn').disabled, emptyHidden: document.getElementById('convEmpty').hidden})"));
   const convOk = conv.n === 2 && conv.first === "Do you need water?" && conv.urLang === "ur" && conv.cleared && conv.clearEnabled && conv.emptyHidden;
   console.log((convOk ? "PASS" : "FAIL") + " typed replies:", JSON.stringify(conv));
+  // Translation: exact expression, honest 'none' with choices, picking a choice, negation kept apart.
+  await ev("['I need help.', 'I do not need help', 'مجھے پیاس لگی ہے'].forEach(t => { document.getElementById('replyText').value = t; document.getElementById('replyForm').requestSubmit(); }); 1");
+  let psl = [];
+  for (let i = 0; i < 20 && psl.length < 5; i++) { await sleep(250); psl = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('#convLog .turn-psl')].map(b => ({id: b.getAttribute('data-psl'), gloss: (b.querySelector('.psl-gloss') || {}).textContent || '', choices: [...b.querySelectorAll('.psl-choice')].map(c => c.textContent)})))")); }
+  await ev("document.querySelector('#convLog .psl-choice').click(); 1");
+  const picked = JSON.parse(await ev("(function () { var b = document.querySelector('#convLog .turn-psl'); return JSON.stringify({id: b.getAttribute('data-psl'), head: b.querySelector('.psl-head').textContent, first: document.querySelector('#convLog .turn-en').textContent}); })()"));
+  const pslOk = psl.length === 5 && psl[0].id === 'none' && psl[0].choices.length > 0 && !psl[0].choices.some(c => /water/i.test(c)) && psl[1].id === 'none' && psl[2].id === 'i-need-help' && psl[2].gloss === 'Signs: I \u2192 HELP' && psl[3].id === 'i-do-not-need-help' && /NOT/.test(psl[3].gloss) && psl[4].id === 'i-am-thirsty'
+    && picked.id !== 'none' && /chosen by the hearing person/.test(picked.head) && picked.first === 'Do you need water?';
+  console.log((pslOk ? "PASS" : "FAIL") + " translation:", JSON.stringify(psl), JSON.stringify(picked));
   // Speech: the whole browser path (module worker, ORT wasm, decodeAudioData) on a known English clip.
   if (!QUICK || process.argv.includes("--speech")) {
     const s0 = Date.now();

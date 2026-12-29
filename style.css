@@ -305,6 +305,14 @@ button.sample-btn:disabled { background: #f3f4f6; opacity: 0.6; }
 .turn-en[lang="ur"], .turn-ur { font-family: "Noto Nastaliq Urdu", serif; line-height: 1.9; }
 .turn-ur { margin: 4px 0 0; font-size: 1.4rem; }
 .turn[data-kind="unclear"] .turn-en, .turn[data-kind="unclear"] .turn-ur { font-size: 1.1rem; font-weight: normal; }
+.turn-psl { margin-top: 8px; padding: 8px 10px; border-radius: 6px; background: #ecfdf5; border: 1px solid #0f766e; }
+.turn-psl[data-psl="none"] { background: #fffbeb; border: 1px dashed #d97706; }
+.turn-psl p { margin: 2px 0; }
+.psl-head { font-weight: bold; }
+.psl-ur { font-family: "Noto Nastaliq Urdu", serif; font-size: 1.2rem; line-height: 1.9; }
+.psl-gloss { font-family: Consolas, monospace; }
+.psl-note { font-size: 0.85rem; color: #92400e; }
+.psl-choice { display: block; margin-top: 6px; text-align: start; }
 .conv-empty { margin: 0; color: #555; }
 .reply-form { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
 .reply-form textarea { font: inherit; font-size: 1.2rem; padding: 10px; border: 2px solid #c4c9ce; border-radius: 6px; resize: vertical; min-height: 3em; }

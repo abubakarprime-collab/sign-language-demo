@@ -42,6 +42,12 @@ No `gh`. Playwright is not installed; headless Chrome via CDP works (see Testing
   final answer as a signer turn (sample clips marked as sample); typed replies (Urdu or
   English, `dir=auto`) are the hearing person's turns. In-page only, Clear wipes it.
 - `recognition.js` + `app.js`: ASL A/B/L/V/Y from one photo with MediaPipe Hands + rules.
+- `translate.js` + `data/expressions.json`: Direction B step 1. A sent reply is normalised
+  (case, punctuation, Urdu marks, "please") and counts as PSL only when it equals a listed
+  variant (English, Urdu, Roman Urdu) of one of 24 expressions; each maps to ordered sign ids
+  from `vocabulary.json` plus an optional `nonmanual` (question/negation). Otherwise status
+  "none" and up to 3 closest expressions (token Dice >= 0.4, never across negation) are
+  offered as buttons; `conversation.js` renders both under the typed turn. Node-testable.
 - `voice.js`: Web Speech TTS, Urdu -> Hindi voice -> English fallback. Does not speak while
   the microphone is open (`window.Speech.isRecording()`).
 - `speech.js` + `speech-worker.js` (module worker): mic button in the Conversation panel,
@@ -72,6 +78,8 @@ http://127.0.0.1:8000/ (or double-click `start-demo.bat`). `file://` disables th
 - Matcher baseline: `node tests/matcher-baseline.js .` (no deps). Loads
   `psl-templates.js` with `new Function`, requires `psl-matcher.js`.
 - Data files: `node tests/data-check.js` (schema, sizes, hand presence).
+- Translation: `node tests/translate-check.js` (expression schema, sign ids exist, no spelling
+  shared by two expressions, the six spec section 12 sentences, negation never crossed).
 - Speech: `node tests/speech-bench.mjs [beams]` (Node, no browser): load time, memory, speed
   and WER on `tests/speech-clips/` (4 FLEURS clips, CC BY 4.0). Run on an idle machine.
 - End to end: `node tests/e2e-headless.js` (server on :8000, Chrome at default path);
@@ -151,9 +159,21 @@ and function only; real accuracy needs the team's own recordings (not done, need
 Not done on purpose: no streaming/partial results, no Whisper fallback (Shruti passed), no
 Web Speech cloud opt-in, no translation of the transcript (Phase 7).
 
+## Phase 7 (2026-12-29): whole-expression matching of typed/spoken replies
+24 expressions built only from the 65 existing signs, all `validation: development`: the
+sign ORDER is my proposal and has not been reviewed by a Deaf PSL signer; the UI says so on
+every result. Exact (normalised) match only; no fuzzy auto-accept, no word-by-word gloss.
+There is no WATER or WHERE sign in the starter vocabulary, so "Would you like water?" is
+honestly "none" with the drink/tea questions offered. Known weak point: suggestions are
+ranked by shared words, so "Do you need water?" lists "Do you need help?" first; the person
+must pick, and the note says to pick only if it means the same. Not done on purpose: no
+playback (Phase 8), no Roman Urdu spelling model (variants are listed by hand), no tense or
+quantity handling beyond what a listed expression states.
+
 ## State
-Phases 1-5 approved. Phase 6 implemented, awaiting owner approval.
-Next: Phase 7 (expressions.json + whole-expression matching of typed/spoken text) or
-Phase 8 (Three.js character, 0.8 MB download, ask first).
+Phases 1-6 approved. Phase 7 implemented, awaiting owner approval.
+Owner instruction 2026-12-29: push to the GitHub sign language repo when a phase is complete
+(no remote was configured at that time; the repo URL is needed).
+Next: Phase 8 (Three.js character, 0.8 MB download, ask first).
 Note: a separate Claude session in Downloads/zelvastylegerman launches Godot windows;
 unrelated to this project.
