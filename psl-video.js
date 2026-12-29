@@ -16,6 +16,7 @@
 (function () {
   var MAX_RECORD_MS = 20000;            // recordings stop by themselves after 20 s
   var MAX_UPLOAD_BYTES = 100 * 1024 * 1024;
+  var MAX_VIDEO_SECONDS = 60;            // longer uploads are refused (processing is ~real time or slower)
   var SAMPLE_STEP = 0.04;               // seconds of video between analysed frames (25 per second)
   var GAP_SECONDS = 0.5;                // hands lost for longer than this = next sign
   var MIN_SEGMENT_SECONDS = 0.5;        // shorter hand movements are ignored
@@ -78,7 +79,8 @@
     recordBtn.classList.toggle("rec-on", isRecording);
     recordBtn.disabled = isRecording ? false : (!cameraOn || cameraBusy || processing || loadingVideo);
     processBtn.disabled = !hasVideo || isRecording || processing || loadingVideo || cameraBusy;
-    clearBtn.disabled = !hasVideo || isRecording || processing;
+    clearBtn.disabled = !hasVideo || isRecording;
+    clearBtn.textContent = processing ? "Cancel" : "Clear Video";
     upload.disabled = isRecording || processing || loadingVideo;
     var busyAll = isRecording || processing || loadingVideo || cameraBusy;
     Array.prototype.forEach.call(document.querySelectorAll(".sample-btn"), function (b) { b.disabled = busyAll; });
@@ -92,6 +94,8 @@
     answerCard.setAttribute("data-sample", a && a.sampleLabel ? "1" : "0");
     voice.setAnswer(a);
     if (a && speakIt) { voice.speakNow(); }
+    // A final answer is also one turn of the conversation (conversation.js).
+    if (a && speakIt && window.Conversation) { window.Conversation.addSign(a, sampleKey ? "sample" : "camera"); }
   }
   function stageSet(state, opts) { if (window.PSLStage) { window.PSLStage.set(state, opts); } }
   function stageProgress(pct) { if (window.PSLStage && window.PSLStage.progress) { window.PSLStage.progress(pct); } }
@@ -185,6 +189,12 @@
       loadingVideo = false;
       player.onloadeddata = player.onerror = null;
       if (!knownDuration && isFinite(player.duration)) { knownDuration = player.duration; }
+      // shortcut: files that report an Infinity duration (some WebM) skip this check; add a probe if long uploads appear
+      if (knownDuration > MAX_VIDEO_SECONDS) {
+        clearVideo();
+        setStatus("That video is " + Math.round(knownDuration) + " s long. Please use a video of at most " + MAX_VIDEO_SECONDS + " s.");
+        return;
+      }
       area.hidden = false;
       setStatus(message);
       setProgress("");
@@ -305,17 +315,18 @@
     return new Promise(function (resolve) {
       var next = 0;
       var finished = false;
+      var stalled = false;   // the tracker stopped answering: the result covers only part of the video
       var lastProgressAt = Date.now();
       var watchdog = setInterval(function () {
-        if (Date.now() - lastProgressAt > 8000) { finish(); }
+        if (Date.now() - lastProgressAt > 8000) { stalled = true; finish(); }
       }, 1000);
       function finish() {
         if (finished) { return; }
         finished = true;
         clearInterval(watchdog);
-        video.onended = null;
+        video.onended = video.onemptied = null;
         video.pause();
-        resolve();
+        resolve({ stalled: stalled });
       }
       function handle(t) {
         if (finished) { return; }
@@ -344,6 +355,7 @@
         }
       }
       video.onended = function () { setTimeout(finish, 50); };
+      video.onemptied = finish;   // source removed (Cancel / Clear Video)
       schedule();
       var p = video.play();
       if (p && p.catch) { p.catch(function () { finish(); }); }
@@ -427,7 +439,7 @@
     player.controls = false;
 
     var frames = [];
-    var analysed = 0, withBody = 0, withHand = 0;
+    var analysed = 0, withBody = 0, withHand = 0, lastTime = 0;
     var tracker;
 
     function done(message) {
@@ -459,7 +471,9 @@
         canvas.height = Math.round(h * scale);
         canvas.getContext("2d").drawImage(player, 0, 0, canvas.width, canvas.height);
         return api.trackImage(tracker, canvas).then(function (frame) {
+          if (myRun !== runId) { return; }   // cancelled meanwhile: no UI writes
           analysed++;
+          lastTime = time;
           if (frame) { drawFrameView(frame.points); }
           if (frame && !frame.none) {
             withBody++;
@@ -476,8 +490,17 @@
             (frame && !frame.none ? (frame.hand ? "body and hand found" : "body found, no hand") : "no body found") + ".");
         });
       });
-    }).then(function () {
+    }).then(function (walk) {
       if (myRun !== runId) { done(); return; }
+      if (!analysed) {   // playback never delivered a frame: not a recognition result
+        setAnswer(null);
+        setProgress("");
+        done("The video could not be analysed: no frames were read. Tap Process Video to try again.");
+        return;
+      }
+      var partial = walk && walk.stalled
+        ? " Analysis stopped early because the tracker stopped responding, so only the first " + lastTime.toFixed(1) + " s were checked."
+        : "";
       var outcomes, filled = 0;
       if (window.PSLRobust) {
         // Stronger analysis: fills tracking gaps, tries trimmed windows,
@@ -499,9 +522,9 @@
       var a = answerFromOutcomes(outcomes);
       setAnswer(a, true);
       setProgress("Analysed " + analysed + " frames one by one: body found in " + withBody + ", a hand in " + withHand +
-        (filled ? " (" + filled + " short tracking gaps filled)" : "") + ". Found " + outcomes.length + " sign performance" + (outcomes.length === 1 ? "" : "s") + ".");
+        (filled ? " (" + filled + " short tracking gaps filled)" : "") + ". Found " + outcomes.length + " sign performance" + (outcomes.length === 1 ? "" : "s") + "." + partial);
       var detected = outcomes.filter(function (o) { return o.status === "detected"; }).length;
-      done(detected
+      done(partial ? "Done, but the video was only partly checked." + partial : detected
         ? "Done. The answer is shown and read aloud. Tap 🔊 Speak Answer to hear it again."
         : a.closest
           ? "Done. No sign matched clearly, so the closest sign is shown. For a sure match, copy the example video closely: same speed, whole movement, hands down at the end."
@@ -558,8 +581,10 @@
 
   processBtn.addEventListener("click", processVideo);
   clearBtn.addEventListener("click", function () {
-    clearVideo();
-    setStatus("Video cleared. Tap Record Video or upload a video.");
+    var wasProcessing = processing;
+    clearVideo();   // bumps runId: the running analysis sees it and stops at the next frame
+    if (wasProcessing) { setAnswer(null); }
+    setStatus(wasProcessing ? "Processing cancelled and video cleared." : "Video cleared. Tap Record Video or upload a video.");
   });
 
   // --- Hooks from psl.js ---

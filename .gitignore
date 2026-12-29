@@ -1,0 +1,5 @@
+# raw datasets stay out of the repo (see tools/build_signs.py for the download URL)
+data/raw/
+# private team recordings never ship
+private-recordings/
+node_modules/

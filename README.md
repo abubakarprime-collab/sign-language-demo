@@ -17,6 +17,14 @@ tracker files (vendor/) and fonts, ships in this folder, so it runs with no inte
   reference clips, no camera needed. If the tracker cannot run, the clip plays and the card
   shows "Sample clip label" so it is never presented as a live result.
 - F = full screen.
+- Conversation panel (below the camera): recognised signs appear as the signer's turns;
+  the hearing person types a reply in Urdu or English and it is shown large. Nothing is saved.
+- PSL expressions: a sent reply is matched to a short validated list (24 expressions) only
+  when it means exactly the same; otherwise it stays text and the closest ones are offered.
+- Speak button (Conversation panel): records up to 15 s of Urdu or English speech and
+  recognises it on this device (Shruti model, 68 MB, loaded on first use). The words appear
+  in the reply box for checking before you send them; no audio leaves the device.
 
 Credits: PSL reference clips and templates, Hamza Foundation Academy for the Deaf (CC BY 4.0).
-MediaPipe (Apache 2.0). Inter and Noto Nastaliq Urdu fonts (SIL OFL).
+MediaPipe (Apache 2.0). Inter and Noto Nastaliq Urdu fonts (SIL OFL). Speech recognition:
+Shruti by Udgam Labs (Apache 2.0) on onnxruntime-web (MIT); test clips from Google FLEURS (CC BY 4.0).

@@ -64,6 +64,7 @@
     }
     function speakInner(force) {
       if (!answer || !hasTTS) { return; }
+      if (window.Speech && window.Speech.isRecording()) { return; } // the microphone is open: do not speak into it
       var synth = window.speechSynthesis;
       if (speaking && !force) { synth.cancel(); return; }
       synth.cancel();

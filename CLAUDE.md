@@ -1,0 +1,179 @@
+# Sign Language Translation System — project instructions
+
+Read this first in every session, then `git log --oneline -5` and `git status`.
+The full owner specification is `PSL-Master-Prompt.md` (follow it; this file is the summary).
+
+## Goal
+Two-way PSL (Pakistan Sign Language) <-> English/Urdu web app for a Deaf person and a
+hearing person. Direction A: sign (camera/video) -> English + Urdu text + voice.
+Direction B: speech/text (Urdu, English) -> PSL shown by a code-generated 3D character.
+Web only for now. Native apps later.
+
+## Hard rules (owner decisions)
+- Simplest correct code. KISS, YAGNI, no frameworks, no build step unless proven necessary.
+- Local processing, free/open-source, no paid APIs, no cloud, no GPU requirement.
+- **Blender is excluded.** Character must be lightweight and code-generated (Three.js or similar).
+- Never show an invented translation; uncertainty must be visible. Dictionary clips,
+  recognition results and experiments stay clearly separated.
+- Privacy: no media leaves the device; no raw recordings stored; release camera/mic.
+- **Approval workflow:** finish one phase -> run on the local server -> give the URL and a
+  short report -> keep the server running -> STOP and wait for explicit approval. Fix
+  requested corrections and show again. Never start the next phase on your own.
+- Ask before: pushing to remote, public deployment, big downloads, destructive ops.
+- Commit small checkpoints locally (`git commit`), never push.
+
+## Target hardware (measured 2026-12-21)
+Core i3-1115G4 (2 cores/4 threads), 15.7 GB RAM (often <3 GB free), Intel UHD iGPU,
+165 GB free disk, Windows 10. Tools: Python 3.13, Node 24, ffmpeg 8, git, Chrome, Edge.
+No `gh`. Playwright is not installed; headless Chrome via CDP works (see Testing).
+
+## Architecture (static site, no build)
+- `index.html` + `style.css`: two modes, PSL signs (default) and ASL letters.
+- `psl.js`: camera, MediaPipe Holistic (local `vendor/holistic/`), 3.6 s "Record Sign",
+  normalises 75 landmarks (pose 33 + 2 hands x 21) to shoulder-centre/shoulder-width,
+  exports `window.PSL` API. Also owns the mode switch.
+- `psl-matcher.js`: DTW (band 5) against `psl-templates.js` (28 frames x 150 numbers),
+  mirrored copy for left-handers, threshold 0.30, margin 0.80, distractor rejection
+  (9 other PSL signs), end-pose check. Node-testable via `module.exports`.
+- `psl-video.js`: Record Video (MediaRecorder, 20 s max), Upload Video (100 MB max),
+  Process Video frame by frame (0.04 s steps, 640 px), sample clips, answer + voice.
+- `psl-robust.js`: gap filling, trimmed windows, joining split segments for Process Video.
+- `conversation.js`: conversation log in PSL mode. `psl-video.js` `setAnswer()` adds every
+  final answer as a signer turn (sample clips marked as sample); typed replies (Urdu or
+  English, `dir=auto`) are the hearing person's turns. In-page only, Clear wipes it.
+- `recognition.js` + `app.js`: ASL A/B/L/V/Y from one photo with MediaPipe Hands + rules.
+- `translate.js` + `data/expressions.json`: Direction B step 1. A sent reply is normalised
+  (case, punctuation, Urdu marks, "please") and counts as PSL only when it equals a listed
+  variant (English, Urdu, Roman Urdu) of one of 24 expressions; each maps to ordered sign ids
+  from `vocabulary.json` plus an optional `nonmanual` (question/negation). Otherwise status
+  "none" and up to 3 closest expressions (token Dice >= 0.4, never across negation) are
+  offered as buttons; `conversation.js` renders both under the typed turn. Node-testable.
+- `voice.js`: Web Speech TTS, Urdu -> Hindi voice -> English fallback. Does not speak while
+  the microphone is open (`window.Speech.isRecording()`).
+- `speech.js` + `speech-worker.js` (module worker): mic button in the Conversation panel,
+  MediaRecorder up to 15 s -> OfflineAudioContext 16 kHz mono -> Shruti Urdu+English int8
+  model (`vendor/shruti/ur-int8/`, 53.5 MB) on onnxruntime-web 1.30.0 WASM, one thread
+  (`vendor/ort/`, 14 MB), greedy decoding via the vendored `shruti-onnx` 0.2.0 package
+  (`vendor/shruti/index.mjs`). Transcript goes into the reply box for review, never sent on
+  its own. Model loads on first click and is cached by the service worker on first use (not
+  precached). Exposes `window.Speech = { transcribeBlob, isRecording }`.
+- `ui.js`, `checks.js`: overlay, shortcuts, device checks, service worker registration.
+- `sw.js`: precaches everything (~46 MB incl. both MediaPipe models) for offline use.
+- `data/vocabulary.json` (index: id, label, en/ur/hi words, category, frames, hands,
+  recognition flag, animation state) + `data/signs/<id>.json` (frames of 225 int16 mm:
+  pose 33 + left 21 + right 21, xyz; hands centred on their own origin, attach to wrist
+  15/16; missing hand = zeros). 65 signs, 2.2 MB, loaded lazily. Built by
+  `tools/build_signs.py <world.zip> <mapping.json>` from the HFAD release (URLs in the
+  script); raw data stays in `data/raw/` or scratch, never committed.
+- `tools/sign-viewer.html`: developer stick-figure player for the sign files (not linked
+  from the app).
+- Data: HFAD (Hamza Foundation Academy for the Deaf) PSL dictionary via
+  sign-language-datasets, CC BY 4.0; one performer per sign. MediaPipe Apache 2.0.
+
+## Run locally
+`python -m http.server 8000 --bind 127.0.0.1 --directory <project>` then open
+http://127.0.0.1:8000/ (or double-click `start-demo.bat`). `file://` disables the tracker.
+
+## Testing
+- Matcher baseline: `node tests/matcher-baseline.js .` (no deps). Loads
+  `psl-templates.js` with `new Function`, requires `psl-matcher.js`.
+- Data files: `node tests/data-check.js` (schema, sizes, hand presence).
+- Translation: `node tests/translate-check.js` (expression schema, sign ids exist, no spelling
+  shared by two expressions, the six spec section 12 sentences, negation never crossed).
+- Speech: `node tests/speech-bench.mjs [beams]` (Node, no browser): load time, memory, speed
+  and WER on `tests/speech-clips/` (4 FLEURS clips, CC BY 4.0). Run on an idle machine.
+- End to end: `node tests/e2e-headless.js` (server on :8000, Chrome at default path);
+  `--quick` skips the slow sample clips and the speech check (`--speech` adds it back).
+  Headless Chrome + CDP from Node, no deps. Kills
+  its own browser tree and profile on exit (an earlier version leaked Chrome processes).
+  Use `--use-angle=swiftshader --enable-unsafe-swiftshader` for WebGL; it is ~7 s/frame,
+  so real-GPU timings must come from a human run.
+
+## Phase 1 baseline (2026-12-21, measured)
+- Local project was older than the deployed site: missing `psl-robust.js` wiring and the
+  fonts were in the wrong folder (`style.css` expects `fonts/`). Both fixed; now identical.
+- Matcher synthetic tests: 15/15 pass (self-match, mirrored, 9 distractors rejected,
+  noise up to 0.15, speed warps 0.7x/1.4x). ~3 ms per classification. Separation between
+  the 3 signs: 0.35-0.49 DTW distance. Weak: distractor "doctor" scores 0.289 (< 0.30
+  threshold), rejected only by the margin rule.
+- Headless E2E: 0 HTTP errors, 0 JS exceptions, Urdu font loads, tracker ready in 10 s
+  (software GL). Sample clips: thirst detected 0.074, welcome detected 0.139, help
+  "incomplete" because software GL analysed only 11 of ~42 frames.
+- First load: 46.4 MB served (service worker precaches both models). JS heap 24 MB.
+- Self-match is NOT real-world accuracy: no independent signer recordings exist yet.
+
+## Phase 3 fixes (2026-12-22) and remaining limitations
+Fixed: (1) Clear Video now reads "Cancel" during processing and stops the analysis;
+uploads over 60 s are refused. (2) A tracker stall (8 s watchdog) is reported in the
+progress text and status as a partial check instead of passing silently. (3) Offline
+cache list now includes the Urdu fonts and the 512 px icon (cache name v4).
+Also found and fixed: the Phase 1 sync had missed `psl-video.js`, so `psl-robust.js`
+was loaded but never called locally; now identical to the deployed site.
+Left as is: both MediaPipe models precache (~37 MB) even if ASL is unused; only
+`hands.js` (45 KB) loads eagerly, the model files load on first use, so not worth a change.
+Still open: single reference performer per sign and code-calibrated thresholds (Phase 10);
+auto-spoken results must not be captured by the microphone (Phase 6); Direction B does not
+exist yet (Phases 4-9).
+
+## Decisions (Phase 2, details in docs/DECISIONS.md)
+Speech: Shruti-ONNX int8 Urdu model (53 MB, ~120 MB RAM, Apache-2.0) via onnxruntime-web
+in a worker; Whisper-small Urdu fallback; Web Speech cloud only as explicit opt-in.
+Character: Three.js (vendored, 0.8 MB) mannequin placed directly from HFAD 3D world
+landmarks (788 signs, CC BY 4.0, 22 MB zip); no rig, no Kalidokit, no Blender.
+Data: data/vocabulary.json + data/signs/<id>.json + data/expressions.json, no build.
+Translation: whole-expression matching only. psl.org.pk/deafreach: all rights reserved,
+not used without permission.
+
+## Phase 4 (2026-12-23): conversation strip with typed replies
+Added `conversation.js` + a Conversation panel below the PSL workspace. Headless tests:
+typed English and Urdu replies, clear, sample clips logged as "sample" turns. Not done on
+purpose: no storage, no turn timer, no translation of typed text (Phase 7 maps it to
+validated PSL expressions), no character (Phase 8). The panel sits below the fold; when
+the character arrives it moves up as the signer's main view.
+Also: Process Video with zero frames read now says "could not be analysed, try again"
+instead of "no clear sign" (seen once under heavy load in headless; not reproduced).
+`node tests/e2e-headless.js --only welcome` runs one clip.
+
+## Phase 5 (2026-12-23): dataset organised, measured facts about HFAD world landmarks
+788 signs, 27-169 frames (median 51 = 2.0 s at 25 fps). Hand block 33 = left, 54 = right
+(verified against the pose's own wrist/index/pinky points). Missing hand = all zeros.
+Hand blocks are centred on their own origin (centroid ~0), so players must move them to
+the pose wrist. Right wrist jitter median 12.5 mm/frame, p90 42 mm: smoothing needed for
+the character. Hands are "missing" in rest frames (hands down), present ~60% of frames.
+Mapping file has 776 of 788 labels; one selected sign needed a manual word override.
+Starter vocabulary: 65 everyday signs (need, health, person, question, response, time,
+place, feeling), all `animation: development` (no Deaf-signer review yet).
+
+## Phase 6 (2026-12-23): on-device Urdu/English speech recognition
+Shruti int8 Urdu model (D1) vendored and wired as a Speak button. Measured on this laptop
+while two other Claude sessions kept the CPU at 100% and free RAM at 76 MB, so all timings
+are upper bounds: model load 34-57 s (graph optimisation "all"; "disabled" doubled it);
+Node process ~250 MB RSS with the model; 12 FLEURS clips (6 ur, 6 en, 102 s) Urdu WER 28-29%,
+English 21%; speed 1.5-2.8x real time while the CPU was shared, 0.56-0.86x real time (faster
+than speech) when it was not; in headless Chrome a 4.4 s English clip took 3.9 s and was
+transcribed word for word. Greedy and 5-beam gave the same WER, so greedy is used.
+English words inside Urdu speech come out in Latin script (e.g. "infection"), which the
+FLEURS WER counts as errors but is fine for expression matching. Language is auto-detected
+(ur/en) per utterance. FLEURS is in the model's training data: these clips measure speed
+and function only; real accuracy needs the team's own recordings (not done, needs people).
+Not done on purpose: no streaming/partial results, no Whisper fallback (Shruti passed), no
+Web Speech cloud opt-in, no translation of the transcript (Phase 7).
+
+## Phase 7 (2026-12-29): whole-expression matching of typed/spoken replies
+24 expressions built only from the 65 existing signs, all `validation: development`: the
+sign ORDER is my proposal and has not been reviewed by a Deaf PSL signer; the UI says so on
+every result. Exact (normalised) match only; no fuzzy auto-accept, no word-by-word gloss.
+There is no WATER or WHERE sign in the starter vocabulary, so "Would you like water?" is
+honestly "none" with the drink/tea questions offered. Known weak point: suggestions are
+ranked by shared words, so "Do you need water?" lists "Do you need help?" first; the person
+must pick, and the note says to pick only if it means the same. Not done on purpose: no
+playback (Phase 8), no Roman Urdu spelling model (variants are listed by hand), no tense or
+quantity handling beyond what a listed expression states.
+
+## State
+Phases 1-6 approved. Phase 7 implemented, awaiting owner approval.
+Owner instruction 2026-12-29: push to the GitHub sign language repo when a phase is complete
+(no remote was configured at that time; the repo URL is needed).
+Next: Phase 8 (Three.js character, 0.8 MB download, ask first).
+Note: a separate Claude session in Downloads/zelvastylegerman launches Godot windows;
+unrelated to this project.
