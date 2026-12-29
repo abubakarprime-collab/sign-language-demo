@@ -66,6 +66,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const conv = JSON.parse(await ev("JSON.stringify({n: document.querySelectorAll('#convLog .turn-typed').length, first: document.querySelector('#convLog .turn-en').textContent, urLang: document.querySelectorAll('#convLog .turn-en')[1].lang, cleared: document.getElementById('replyText').value === '', clearEnabled: !document.getElementById('convClearBtn').disabled, emptyHidden: document.getElementById('convEmpty').hidden})"));
   const convOk = conv.n === 2 && conv.first === "Do you need water?" && conv.urLang === "ur" && conv.cleared && conv.clearEnabled && conv.emptyHidden;
   console.log((convOk ? "PASS" : "FAIL") + " typed replies:", JSON.stringify(conv));
+  // Signing character, before any expression matched: hidden, idle, and Three.js not downloaded by the page.
+  const lazy = JSON.parse(await ev("JSON.stringify({hidden: document.getElementById('charPanel').hidden, status: window.Character.state().status, three: performance.getEntriesByType('resource').filter(e => /three/.test(e.name)).length})"));
+  console.log((lazy.hidden && lazy.status === "idle" && lazy.three === 0 ? "PASS" : "FAIL") + " character not loaded before it is needed:", JSON.stringify(lazy));
   // Translation: exact expression, honest 'none' with choices, picking a choice, negation kept apart.
   await ev("['I need help.', 'I do not need help', 'مجھے پیاس لگی ہے'].forEach(t => { document.getElementById('replyText').value = t; document.getElementById('replyForm').requestSubmit(); }); 1");
   let psl = [];
@@ -94,9 +97,69 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const sampleTurns = await ev("document.querySelectorAll('#convLog .turn-sample').length");
     console.log((sampleTurns === SAMPLES.length ? "PASS" : "FAIL") + " sample clips logged as sample turns, not messages:", sampleTurns, "of", SAMPLES.length);
   }
+  // Signing character (software GL here: real frame rates need a human run).
+  {
+    const state = async () => JSON.parse(await ev("JSON.stringify(Object.assign(window.Character.state(), {now: document.getElementById('charNow').textContent}))"));
+    const until = async (ok, ms) => { let st; for (const end = Date.now() + ms; ;) { st = await state(); if (ok(st) || Date.now() > end) return st; await sleep(150); } };
+    const say = text => ev("document.getElementById('replyText').value = " + JSON.stringify(text) + "; document.getElementById('replyForm').requestSubmit(); 1");
+    const click = id => ev("document.getElementById('" + id + "').click(); 1");
+    const c0 = Date.now();
+    // 1. An exact match plays all its signs to the end, with the development and face notices on screen.
+    await say("I do not need help");
+    const done = await until(st => st.status === "ended" || st.status === "error", 90000);
+    await sleep(600); done.rendersAfterEnd = (await state()).renders - done.renders;      // nothing is drawn once it has finished
+    const page = JSON.parse(await ev("JSON.stringify({badge: document.querySelector('.char-badge').textContent, face: document.getElementById('charFace').textContent, en: document.getElementById('charEn').textContent, shown: !document.getElementById('charPanel').hidden, playButtons: document.querySelectorAll('#convLog .psl-play').length, progress: document.getElementById('charProgress').value})"));
+    const playOk = done.status === "ended" && done.error === null && done.expressionId === "i-do-not-need-help" && done.signCount === 3 && done.renders > 3 && done.rendersAfterEnd === 0 && /^Finished/.test(done.now)
+      && /not reviewed by a Deaf PSL signer/.test(page.badge) && /^Negative/.test(page.face) && page.en === "I do not need help." && page.shown && page.playButtons > 0 && page.progress === 1;
+    console.log((playOk ? "PASS" : "FAIL") + " character plays the matched expression (" + (Date.now() - c0) + " ms incl. first load):", JSON.stringify(done), JSON.stringify(page));
+    // 2. Seek shows one moment, paused; the frame really has a figure with light hands in it.
+    const mid = JSON.parse(await ev("(function () { var C = window.Character, cv = document.getElementById('charCanvas'); C.seek(C.state().duration / 2); var o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height; var g = o.getContext('2d'); g.drawImage(cv, 0, 0); var d = g.getImageData(0, 0, o.width, o.height).data, hand = 0, body = 0; for (var i = 0; i < d.length; i += 4) { if (d[i] > 215 && d[i + 1] > 190) { hand++; } else if (d[i] + d[i + 1] + d[i + 2] > 180) { body++; } } var st = C.state(); return JSON.stringify({status: st.status, signId: st.signId, signIndex: st.signIndex, handPixels: hand, bodyPixels: body, canvas: cv.width + 'x' + cv.height, now: document.getElementById('charNow').textContent}); })()"));
+    console.log((mid.status === "paused" && mid.signId === "help" && mid.signIndex === 1 && mid.handPixels > 100 && mid.bodyPixels > 5000 && /Sign 2 of 3: HELP/.test(mid.now) ? "PASS" : "FAIL") + " character seek and drawn frame:", JSON.stringify(mid));
+    // 3. Speed, Replay, Pause, Resume.
+    await ev("var s = document.getElementById('charSpeed'); s.value = '0.5'; s.dispatchEvent(new Event('change')); 1");
+    await click("charReplayBtn"); const r0 = Date.now();
+    await sleep(900);
+    await click("charPauseBtn"); const elapsed = (Date.now() - r0) / 1000;
+    const p1 = await state(); await sleep(600); const p2 = await state();
+    await click("charPauseBtn");
+    const p3 = await until(st => st.t > p2.t, 5000);
+    const ctlOk = p1.speed === 0.5 && p1.status === "paused" && p1.t > 0 && p1.t <= elapsed * 0.5 + 0.05 && p2.t === p1.t && p2.renders === p1.renders && /paused/.test(p1.now) && p3.status === "playing" && p3.t > p2.t;
+    console.log((ctlOk ? "PASS" : "FAIL") + " character speed, replay, pause, resume:", JSON.stringify({speed: p1.speed, paused: p1.status, t: +p1.t.toFixed(2), wall: +elapsed.toFixed(2), heldAt: +p2.t.toFixed(2), rendersWhilePaused: p2.renders - p1.renders, resumed: p3.status}));
+    // 3b. A lost WebGL context (blank canvas): playback stops and the panel says so, Replay does not pretend to play; when the context is back, Replay plays.
+    await ev("window.__lose = document.getElementById('charCanvas').getContext('webgl2').getExtension('WEBGL_lose_context'); window.__lose.loseContext(); 1");
+    const gone = await until(st => /picture was lost/.test(st.now), 5000);
+    await click("charReplayBtn"); await sleep(300);
+    const goneReplay = await state();
+    await ev("window.__lose.restoreContext(); 1");
+    const back = await until(st => /^Sign \d/.test(st.now), 5000);
+    await click("charReplayBtn");
+    const backReplay = await until(st => st.status === "playing" && st.t > 0, 5000);
+    const lostOk = gone.status === "paused" && /picture was lost/.test(gone.now) && goneReplay.status === "paused" && /picture was lost/.test(goneReplay.now) && back.status === "paused" && backReplay.status === "playing" && backReplay.t > 0;
+    console.log((lostOk ? "PASS" : "FAIL") + " character says so when the 3D picture is lost:", JSON.stringify({lost: gone.status, now: gone.now, replayWhileLost: goneReplay.status, restored: back.now, replayAfter: backReplay.status}));
+    // 4. A message with no PSL expression is never animated: the character goes back to rest.
+    await say("Do you need water?");
+    const none = await until(st => st.status === "idle", 5000);
+    const noneEn = await ev("document.getElementById('charEn').textContent");
+    console.log((none.status === "idle" && none.expressionId === null && /^No PSL expression/.test(none.now) && noneEn === "" ? "PASS" : "FAIL") + " character does not sign an unmatched message:", JSON.stringify({status: none.status, now: none.now, en: noneEn}));
+    // 5. A sign file that fails to load: nothing is played (never a partial expression), the text stays.
+    await ev("window.__fetch = window.fetch; window.fetch = function (u) { return /signs\\/forgive/.test(u) ? Promise.reject(new TypeError('test: blocked')) : window.__fetch.apply(this, arguments); }; 1");
+    await say("sorry");
+    const failed = await until(st => st.status === "error", 5000);
+    await ev("window.fetch = window.__fetch; 1");
+    const turn = await ev("document.querySelector('#convLog li:last-child .turn-en').textContent");
+    console.log((failed.status === "error" && failed.error === "sign:forgive" && /could not be loaded/.test(failed.now) && turn === "sorry" ? "PASS" : "FAIL") + " character load failure is shown as text only:", JSON.stringify({status: failed.status, error: failed.error, now: failed.now}));
+    // 6. Reduced motion: a new message does not start moving on its own; Replay still plays.
+    await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+    await say("good");
+    const still = await until(st => st.status === "paused", 5000);
+    await click("charReplayBtn");
+    const moving = await until(st => st.t > 0, 5000);
+    await send("Emulation.setEmulatedMedia", { features: [] });
+    console.log((still.status === "paused" && still.t === 0 && /Motion is reduced/.test(still.now) && moving.status === "playing" ? "PASS" : "FAIL") + " character respects reduced motion:", JSON.stringify({status: still.status, t: still.t, now: still.now, afterReplay: moving.status}));
+  }
   await ev("document.getElementById('convClearBtn').click(); 1");
-  const clr = JSON.parse(await ev("JSON.stringify({n: document.querySelectorAll('#convLog li').length, emptyShown: !document.getElementById('convEmpty').hidden, clearDisabled: document.getElementById('convClearBtn').disabled})"));
-  console.log((clr.n === 0 && clr.emptyShown && clr.clearDisabled ? "PASS" : "FAIL") + " clear conversation:", JSON.stringify(clr));
+  const clr = JSON.parse(await ev("JSON.stringify({n: document.querySelectorAll('#convLog li').length, emptyShown: !document.getElementById('convEmpty').hidden, clearDisabled: document.getElementById('convClearBtn').disabled, characterHidden: document.getElementById('charPanel').hidden, character: window.Character.state().status})"));
+  console.log((clr.n === 0 && clr.emptyShown && clr.clearDisabled && clr.characterHidden && clr.character === "idle" ? "PASS" : "FAIL") + " clear conversation:", JSON.stringify(clr));
   const shotIdx = process.argv.indexOf("--shot");
   if (shotIdx > 0) {   // full-page screenshot for a visual check
     await ev("document.getElementById('replyText').value = 'Do you need water?'; document.getElementById('replyForm').requestSubmit(); document.getElementById('convTitle').scrollIntoView(); 1");

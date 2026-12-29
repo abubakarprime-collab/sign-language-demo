@@ -3,10 +3,11 @@
 //  - Every recognition answer (Record Sign, Process Video) is added as the
 //    Deaf signer's turn. Sample clips are marked as such, never as a message.
 //  - The hearing person types a reply (Urdu or English); it is shown large
-//    for the signer to read. A signing character will replace the text later.
+//    for the signer to read.
 //  - Each reply is checked against the validated PSL expressions (translate.js).
 //    Only an exact listed meaning is shown as PSL; otherwise the text stays as
 //    written and the closest supported expressions are offered as choices.
+//  - A matched or chosen expression is also signed by the character (character.js).
 //  - Nothing is stored: the log lives in this page only. Clear wipes it.
 
 (function () {
@@ -70,10 +71,16 @@
     var ur = line(box, "psl-ur", e.ur);
     ur.lang = "ur"; ur.dir = "rtl";
     line(box, "psl-gloss", "Signs: " + e.signs.join(" \u2192 ").toUpperCase() +
-      (e.nonmanual ? " + " + e.nonmanual + " shown by the face" : ""));
+      (e.nonmanual ? " + " + e.nonmanual + " (face; not shown by the character)" : ""));
     if (e.validation === "development") {
-      line(box, "psl-note", "Development: this sign order has not been reviewed by a Deaf PSL signer yet. Signed playback is not available yet.");
+      line(box, "psl-note", "Development: this sign order has not been reviewed by a Deaf PSL signer yet.");
     }
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "btn btn-ghost psl-play";
+    b.textContent = "Play signs";
+    b.addEventListener("click", function () { window.Character.play(e, false); });
+    box.appendChild(b);
+    window.Character.play(e, true);
   }
 
   // r: result of Translate.match, or null when the expression list failed to load.
@@ -83,6 +90,7 @@
     if (r && r.status === "exact") { fillExpression(box, r.expression, ""); }
     else {
       box.setAttribute("data-psl", "none");
+      window.Character.clear(false);
       line(box, "psl-head", r ? "No validated PSL expression for this message. It is shown as text only."
         : "The PSL expression list could not be loaded. The message is shown as text only.");
       if (r && r.alternatives.length) {
@@ -120,6 +128,7 @@
     log.textContent = "";
     empty.hidden = false;
     clearBtn.disabled = true;
+    window.Character.clear(true);
   });
 
   window.Conversation = { addSign: addSign };

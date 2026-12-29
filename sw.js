@@ -5,10 +5,10 @@
 // - vendor/, videos, images: cache first (they never change); the speech model
 //   (vendor/shruti, 68 MB) is not precached, it is cached on first use
 // - page code (html/css/js): network first with a 3 s limit, then cache
-var CACHE = "psl-polished-v7";
+var CACHE = "psl-polished-v8";
 var CORE = [
   "./", "./index.html", "./style.css", "./ui.js", "./checks.js", "./app.js", "./recognition.js",
-  "./psl.js", "./psl-video.js", "./translate.js", "./conversation.js", "./speech.js", "./speech-worker.js", "./voice.js", "./psl-matcher.js", "./psl-robust.js", "./psl-templates.js",
+  "./psl.js", "./psl-video.js", "./translate.js", "./conversation.js", "./sign-motion.js", "./character.js", "./character-three.js", "./speech.js", "./speech-worker.js", "./voice.js", "./psl-matcher.js", "./psl-robust.js", "./psl-templates.js",
   "./manifest.webmanifest", "./data/expressions.json",
   "./fonts/noto-nastaliq-urdu-arabic-400-normal.woff2", "./fonts/noto-nastaliq-urdu-arabic-700-normal.woff2",
   "./img/logo-mark.png", "./img/favicon.png", "./img/icon-192.png", "./img/icon-512.png",
@@ -26,7 +26,8 @@ var CORE = [
   "./vendor/hands/hands_solution_packed_assets.data",
   "./vendor/hands/hands_solution_simd_wasm_bin.js",
   "./vendor/hands/hands_solution_simd_wasm_bin.wasm",
-  "./vendor/hands/hand_landmark_full.tflite"
+  "./vendor/hands/hand_landmark_full.tflite",
+  "./vendor/three/three.module.js", "./vendor/three/three.core.js"
 ];
 
 self.addEventListener("install", function (event) {
@@ -34,7 +35,14 @@ self.addEventListener("install", function (event) {
     // One by one, so a single failure does not break the install.
     return Promise.all(CORE.map(function (url) {
       return cache.add(url).catch(function () {});
-    }));
+    })).then(function () {
+      // The sign files the PSL expressions use (about 0.8 MB), so the character works offline.
+      return fetch("./data/expressions.json").then(function (r) { return r.json(); }).then(function (d) {
+        var ids = {};
+        d.expressions.forEach(function (e) { e.signs.forEach(function (id) { ids[id] = true; }); });
+        return Promise.all(Object.keys(ids).map(function (id) { return cache.add("./data/signs/" + id + ".json").catch(function () {}); }));
+      }).catch(function () {});
+    });
   }).then(function () { return self.skipWaiting(); }));
 });
 

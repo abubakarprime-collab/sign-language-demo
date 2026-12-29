@@ -48,6 +48,15 @@ No `gh`. Playwright is not installed; headless Chrome via CDP works (see Testing
   from `vocabulary.json` plus an optional `nonmanual` (question/negation). Otherwise status
   "none" and up to 3 closest expressions (token Dice >= 0.4, never across negation) are
   offered as buttons; `conversation.js` renders both under the typed turn. Node-testable.
+- `sign-motion.js` (pure, Node-testable): sign files -> smoothed drawable frames -> expression
+  timeline (template torso, hands attached to wrists, misfiled/collapsed/missing hands
+  repaired, elbows from the recording with a torso guard, head/chest guards, blends between
+  signs, `sampleAt`). `character-three.js` (ES module): code-built Three.js mannequin,
+  `createMannequin(canvas) -> { setPose, fit, render }`, no loop inside. `character.js`:
+  player + panel (`#charPanel`): Replay, Pause, Speed 0.5/0.75/1, Full screen, reduced
+  motion, lost WebGL context, load errors; `window.Character = { play, clear, seek, state }`.
+  Three.js (`vendor/three/`, 0.188, 0.83 MB) and sign files load on the first matched reply.
+  The face is drawn but static: question/negation are named in text, never animated.
 - `voice.js`: Web Speech TTS, Urdu -> Hindi voice -> English fallback. Does not speak while
   the microphone is open (`window.Speech.isRecording()`).
 - `speech.js` + `speech-worker.js` (module worker): mic button in the Conversation panel,
@@ -78,6 +87,8 @@ http://127.0.0.1:8000/ (or double-click `start-demo.bat`). `file://` disables th
 - Matcher baseline: `node tests/matcher-baseline.js .` (no deps). Loads
   `psl-templates.js` with `new Function`, requires `psl-matcher.js`.
 - Data files: `node tests/data-check.js` (schema, sizes, hand presence).
+- Character motion: `node tests/motion-check.js` (all 65 signs and 24 expressions: bone
+  lengths, no forearm in the torso, idle hand stays relaxed, wrist steps, no NaN).
 - Translation: `node tests/translate-check.js` (expression schema, sign ids exist, no spelling
   shared by two expressions, the six spec section 12 sentences, negation never crossed).
 - Speech: `node tests/speech-bench.mjs [beams]` (Node, no browser): load time, memory, speed
@@ -170,10 +181,23 @@ must pick, and the note says to pick only if it means the same. Not done on purp
 playback (Phase 8), no Roman Urdu spelling model (variants are listed by hand), no tense or
 quantity handling beyond what a listed expression states.
 
+## Phase 8 (2026-12-29): signing character prototype
+Built with a 9-agent workflow (3 designs, build, 3 reviews, verify, fix); 8 of 15 review
+findings were real and fixed. Cache name v8; the service worker also caches the 22 sign files
+used by expressions. Measured: timeline build ~4 ms, durations 2.0-5.3 s, largest wrist step
+73 mm/frame, JS heap 27 MB after the e2e, 7-8 fps in software GL (real GPU not measured).
+Known limits: misfiled hand shapes are corrected only on an arm at rest (beverage f20,
+washroom f35/39/40, emergency f38, welcome f12-13 left alone); elbows still ~100 mm off the
+recording in doctor/tea/ambulance; the arm returns almost to rest between signs; in I around
+1.0 s the forearm points at the viewer; full screen and context loss were only simulated;
+only still frames were looked at, so motion on the Intel UHD, real full screen and offline
+playback need a human run. No Deaf PSL signer has seen it: everything is "development".
+
 ## State
-Phases 1-6 approved. Phase 7 implemented, awaiting owner approval.
-Owner instruction 2026-12-29: push to the GitHub sign language repo when a phase is complete
-(no remote was configured at that time; the repo URL is needed).
-Next: Phase 8 (Three.js character, 0.8 MB download, ask first).
+Phases 1-7 approved. Phase 8 implemented, awaiting owner approval.
+GitHub: origin = abubakarprime-collab/sign-language-demo (public). Completed phases are pushed
+to `development` (owner instruction 2026-12-29). `main` is the live GitHub Pages site and has
+Phases 1-7 (merge c232123); pushing a later phase to `main` needs the owner's yes.
+Next: Phase 9 (character animation and linguistic validation; needs a Deaf PSL signer).
 Note: a separate Claude session in Downloads/zelvastylegerman launches Godot windows;
 unrelated to this project.

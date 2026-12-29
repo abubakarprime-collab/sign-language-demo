@@ -21,6 +21,11 @@ tracker files (vendor/) and fonts, ships in this folder, so it runs with no inte
   the hearing person types a reply in Urdu or English and it is shown large. Nothing is saved.
 - PSL expressions: a sent reply is matched to a short validated list (24 expressions) only
   when it means exactly the same; otherwise it stays text and the closest ones are offered.
+- Signing character (Conversation panel): a matched expression is signed by a simple 3D
+  character built in code (Three.js, 0.8 MB, loaded on first use). It replays dictionary
+  recordings of the single signs one after another, with Replay, Pause, speed (0.5x to 1x)
+  and Full screen. Development prototype: its face does not move and no Deaf PSL signer
+  has reviewed it, and the panel says so. A message with no match is never signed.
 - Speak button (Conversation panel): records up to 15 s of Urdu or English speech and
   recognises it on this device (Shruti model, 68 MB, loaded on first use). The words appear
   in the reply box for checking before you send them; no audio leaves the device.
@@ -28,3 +33,4 @@ tracker files (vendor/) and fonts, ships in this folder, so it runs with no inte
 Credits: PSL reference clips and templates, Hamza Foundation Academy for the Deaf (CC BY 4.0).
 MediaPipe (Apache 2.0). Inter and Noto Nastaliq Urdu fonts (SIL OFL). Speech recognition:
 Shruti by Udgam Labs (Apache 2.0) on onnxruntime-web (MIT); test clips from Google FLEURS (CC BY 4.0).
+Signing character: movements from the Hamza Foundation dictionary recordings (CC BY 4.0), drawn with three.js (MIT).

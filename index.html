@@ -146,6 +146,32 @@
       <section class="panel conversation" aria-labelledby="convTitle">
         <h2 id="convTitle">Conversation</h2>
         <p class="muted">Recognised signs appear here as the signer's turns. The hearing person replies by typing; the reply is shown large for the signer to read. Nothing is saved.</p>
+        <div id="charPanel" class="char-panel" hidden>
+          <div id="charStage" class="char-stage">
+            <canvas id="charCanvas" role="img" aria-label="Animated character signing the PSL expression named beside it"></canvas>
+            <p class="char-badge">Development: not reviewed by a Deaf PSL signer</p>
+          </div>
+          <div class="char-info">
+            <p id="charEn" class="char-en"></p>
+            <p id="charUr" class="char-ur" lang="ur" dir="rtl"></p>
+            <p id="charNow" class="char-now" role="status"></p>
+            <progress id="charProgress" max="1" value="0" aria-label="Playback position"></progress>
+            <div class="button-row">
+              <button type="button" id="charReplayBtn" class="btn" disabled>Replay</button>
+              <button type="button" id="charPauseBtn" class="btn btn-ghost" disabled>Pause</button>
+              <label class="char-speed">Speed
+                <select id="charSpeed">
+                  <option value="0.5">0.5x</option>
+                  <option value="0.75">0.75x</option>
+                  <option value="1" selected>1x</option>
+                </select>
+              </label>
+              <button type="button" id="charFullBtn" class="btn btn-ghost">Full screen</button>
+            </div>
+            <p id="charFace" class="note"></p>
+            <p class="note">Development prototype. The movements are copied from Hamza Foundation dictionary recordings, one sign after another. The sign order, the joins between signs and the missing facial expression have not been checked by a Deaf PSL signer. Do not rely on this as correct PSL.</p>
+          </div>
+        </div>
         <ol id="convLog" class="conv-log" aria-live="polite" aria-label="Conversation turns"></ol>
         <p id="convEmpty" class="conv-empty">No turns yet. Record a sign, or type a reply below.</p>
         <form id="replyForm" class="reply-form">
@@ -157,7 +183,7 @@
             <button type="button" id="convClearBtn" class="btn btn-ghost" disabled>Clear conversation</button>
           </div>
           <p id="speechStatus" class="muted speech-status" aria-live="polite"></p>
-          <p class="note">Spoken words are recognised on this device and shown in the box for checking before you send them. A reply is matched to a short list of PSL expressions only when it means exactly the same; anything else is shown as text only. Signed playback by an animated character is not available yet.</p>
+          <p class="note">Spoken words are recognised on this device and shown in the box for checking before you send them. A reply is matched to a short list of PSL expressions only when it means exactly the same; anything else is shown as text only. A matched expression is also signed by the animated character above, which is a development prototype.</p>
         </form>
       </section>
 
@@ -254,11 +280,11 @@
       </details>
       <details>
         <summary>Limitations</summary>
-        <p>This is a student concept demo. The PSL mode knows three signs, each compared against one reference performer, so it works best when you copy the example videos closely. Our sign selection has not yet been checked by a fluent PSL signer, and PSL has regional variation. The ASL mode knows five static letters. Signed sentences are not supported yet. Clear, well-lit video with head, shoulders and hands in frame works best.</p>
+        <p>This is a student concept demo. The PSL mode knows three signs, each compared against one reference performer, so it works best when you copy the example videos closely. Our sign selection has not yet been checked by a fluent PSL signer, and PSL has regional variation. The ASL mode knows five static letters. The signing character is a development prototype: it replays dictionary recordings of single signs one after another, its face does not move, and no Deaf PSL signer has reviewed it yet. Clear, well-lit video with head, shoulders and hands in frame works best.</p>
       </details>
       <details>
         <summary>Credits</summary>
-        <p class="attribution">Reference videos and recognition templates: Pakistan Sign Language dictionary recordings from Hamza Foundation Academy for the Deaf, Lahore, via the sign-language-datasets project (Mudassar Iqbal), CC BY 4.0. Hand and body tracking: Google MediaPipe (Apache 2.0).</p>
+        <p class="attribution">Reference videos and recognition templates: Pakistan Sign Language dictionary recordings from Hamza Foundation Academy for the Deaf, Lahore, via the sign-language-datasets project (Mudassar Iqbal), CC BY 4.0. Hand and body tracking: Google MediaPipe (Apache 2.0). Signing character: movements from the same Hamza Foundation dictionary recordings (CC BY 4.0), drawn with Three.js (MIT).</p>
       </details>
     </section>
   </main>
@@ -281,6 +307,8 @@
   <script src="psl-video.js"></script>
   <script src="translate.js"></script>
   <script src="conversation.js"></script>
+  <script src="sign-motion.js"></script>
+  <script src="character.js"></script>
   <script src="speech.js"></script>
   <script src="checks.js"></script>
 </body>

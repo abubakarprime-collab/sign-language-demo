@@ -1,0 +1,1 @@
+three 0.188.0 (MIT). build/three.module.js and build/three.core.js, minified by jsDelivr (Terser): https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.min.js and three.core.min.js. three.module.js imports ./three.core.js.
