@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<!-- The app's own player (character.js) runs on this page unchanged. It loads "data/signs/..." and
+     "./character-three.js" from the project folder, so every relative address here starts there. -->
+<base href="../">
+<link rel="icon" type="image/png" href="img/favicon.png">
+<title>PSL review of the signing character (for a Deaf PSL signer)</title>
+<style>
+  @font-face { font-family: "Noto Nastaliq Urdu"; src: url("fonts/noto-nastaliq-urdu-arabic-400-normal.woff2") format("woff2"); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { font-family: system-ui, sans-serif; font-size: 1.05rem; line-height: 1.45; margin: 0 auto; padding: 16px; max-width: 1280px; background: #f4f6f8; color: #1a1a1a; }
+  h1 { font-size: 1.6rem; margin: 0 0 10px; }
+  h2 { font-size: 1.25rem; margin: 0 0 8px; }
+  p { margin: 0 0 8px; }
+  .ur { font-family: "Noto Nastaliq Urdu", serif; line-height: 2; }
+  .warn { background: #fef3c7; border: 1px solid #f59e0b; padding: 10px 14px; border-radius: 8px; margin-bottom: 14px; }
+  .box { background: #fff; border: 1px solid #d9dee3; border-radius: 8px; padding: 14px; margin-bottom: 14px; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .meta { font-size: 0.95rem; color: #4b5563; }
+  label { font-weight: bold; }
+  input[type=text], input[type=date], textarea, select { font: inherit; min-height: 48px; padding: 8px 10px; border: 2px solid #64748b; border-radius: 6px; background: #fff; color: inherit; }
+  textarea, .wide { display: block; width: 100%; margin-top: 4px; }
+  button { font: inherit; font-weight: bold; min-height: 48px; padding: 8px 18px; border: 2px solid #0f766e; border-radius: 6px; background: #0f766e; color: #fff; cursor: pointer; }
+  button.ghost { background: #fff; color: #0f766e; }
+  button:disabled { opacity: 0.45; cursor: default; }
+  :focus-visible { outline: 3px solid #f59e0b; outline-offset: 2px; }
+
+  .work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+  #charStage { display: flex; flex-direction: column; height: min(64vh, 600px); background: #0f1b2d; border-radius: 8px; overflow: hidden; margin-bottom: 8px; }
+  #charStage canvas { display: block; flex: 1; min-height: 0; width: 100%; }
+  .badge { order: -1; margin: 0; padding: 2px 8px; background: #fef3c7; color: #92400e; font-size: 0.9rem; font-weight: bold; }
+  #charEn { font-size: 1.5rem; font-weight: bold; margin: 0; }
+  #charUr { font-size: 1.4rem; margin: 0; padding-right: 0.45em; }
+  #charNow { min-height: 1.5em; font-weight: bold; color: #0f766e; }
+  progress { display: block; width: 100%; height: 10px; margin-bottom: 10px; accent-color: #0f766e; }
+  #charPanel:fullscreen { background: #fff; padding: 16px; overflow-y: auto; }
+  #charPanel:fullscreen #charStage { height: calc(100vh - 290px); min-height: 40vh; }
+
+  .signs { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0 0 8px; padding: 0; }
+  .signs li { padding: 4px 12px; border: 2px solid #334155; border-radius: 6px; font-weight: bold; background: #f8fafc; }
+  fieldset { border: 0; margin: 0 0 12px; padding: 0; }
+  legend { font-weight: bold; font-size: 1.15rem; padding: 0; margin-bottom: 6px; }
+  .verdict { display: flex; flex-wrap: wrap; align-items: center; gap: 0 12px; min-height: 56px; padding: 6px 12px; margin-bottom: 6px; border: 2px solid #64748b; border-radius: 8px; background: #fff; cursor: pointer; }
+  .verdict:has(input:checked) { border-color: #0f766e; background: #ecfdf5; box-shadow: inset 6px 0 0 #0f766e; }
+  .verdict input { width: 24px; height: 24px; flex: none; accent-color: #0f766e; }
+  .verdict > span:first-of-type { flex: 1 1 12em; }
+  .verdict .ur { margin-left: auto; font-size: 1.15rem; font-weight: normal; white-space: nowrap; }
+  .verdict small { display: block; font-weight: normal; color: #4b5563; }
+
+  .lists { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; }
+  .lists ol { margin: 0; padding: 0; list-style: none; }
+  .lists button { display: flex; justify-content: space-between; gap: 10px; width: 100%; margin-bottom: 4px; text-align: left; background: #fff; color: #1a1a1a; border-color: #94a3b8; font-weight: normal; }
+  .lists button[aria-current=true] { border-color: #0f766e; box-shadow: inset 6px 0 0 #0f766e; font-weight: bold; }
+  .lists .st { flex: none; font-size: 0.9rem; color: #4b5563; }
+  .lists button[data-state=correct] .st { color: #166534; font-weight: bold; }
+  .lists button[data-state=problem] .st { color: #9a3412; font-weight: bold; }
+  @media (max-width: 860px) { .work, .lists { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<h1>PSL review of the signing character</h1>
+<div class="warn">
+  <p><strong>What this page is for.</strong> A fluent Deaf signer of Pakistan Sign Language (PSL) checks here whether the character signs each expression the way PSL signers do. Nobody has checked these animations yet: the order of the signs was proposed by a hearing developer, the hand movements are copied from dictionary recordings of single signs, and the eyebrow and head movements are rules a developer wrote. Your verdicts decide what gets corrected and what may later be called "reviewed". This page is a developer tool and is not part of the app.</p>
+  <p><strong>How.</strong> Watch the character (Replay as often as you like), choose one verdict, add a note if you want, press Next. First the 24 expressions, then the 22 single signs they are built from. At the end type your name or initials and the date, download the review file and give it to the developer.</p>
+  <p><strong>Nothing is uploaded or saved.</strong> Your answers exist only in this open page until you download the file. Do not close or reload the page before that.</p>
+  <p class="ur" lang="ur" dir="rtl">یہ صفحہ پاکستان سائن لینگویج (PSL) جاننے والے ڈیف فرد کے لیے ہے تاکہ وہ کردار کے اشاروں کو جانچ سکے۔ کچھ بھی اپ لوڈ یا محفوظ نہیں ہوتا۔</p>
+</div>
+
+<div class="work">
+  <div id="charPanel" class="box">
+    <div id="charStage">
+      <canvas id="charCanvas" role="img" aria-label="Animated character signing the item named below"></canvas>
+      <p class="badge">Development: not reviewed by a Deaf PSL signer</p>
+    </div>
+    <p id="charEn"></p>
+    <p id="charUr" class="ur" lang="ur" dir="rtl"></p>
+    <p id="charNow" role="status"></p>
+    <progress id="charProgress" max="1" value="0" aria-label="Playback position"></progress>
+    <div class="row">
+      <button type="button" id="charReplayBtn" disabled>Replay</button>
+      <button type="button" id="charPauseBtn" class="ghost" disabled>Pause</button>
+      <label>Speed
+        <select id="charSpeed">
+          <option value="0.5">0.5x</option>
+          <option value="0.75">0.75x</option>
+          <option value="1" selected>1x</option>
+        </select>
+      </label>
+      <button type="button" id="charFullBtn" class="ghost">Full screen</button>
+    </div>
+    <p id="charFace" class="meta"></p>
+  </div>
+
+  <form id="form" class="box" autocomplete="off">
+    <h2 id="pos">Loading&hellip;</h2>
+    <p id="about" class="meta"></p>
+    <p><strong>Signs, in the order the character makes them:</strong></p>
+    <ol id="signs" class="signs"></ol>
+    <p id="marker"></p>
+    <fieldset>
+      <legend>Your verdict</legend>
+      <div id="verdicts"></div>
+    </fieldset>
+    <p id="orderRow"><label for="order">Correct sign order, if this one is wrong (optional)</label>
+      <input type="text" id="order" class="wide" maxlength="200" dir="auto"></p>
+    <p><label for="note">Note (optional, Urdu or English)</label>
+      <textarea id="note" rows="2" maxlength="1000" dir="auto"></textarea></p>
+    <div class="row">
+      <button type="button" id="prevBtn" class="ghost">Previous</button>
+      <button type="submit" id="nextBtn">Next</button>
+    </div>
+  </form>
+</div>
+
+<div class="box">
+  <h2 id="count">All items</h2>
+  <div class="lists">
+    <div><p><strong>Expressions</strong></p><ol id="listExpressions"></ol></div>
+    <div><p><strong>Single signs</strong> (mark a wrong sign here on its own)</p><ol id="listSigns"></ol></div>
+  </div>
+</div>
+
+<div class="box">
+  <h2>Finish: download the review file</h2>
+  <div class="row">
+    <label for="reviewer">Your name or initials</label> <input type="text" id="reviewer" maxlength="60">
+    <label for="date">Date of this review</label> <input type="date" id="date">
+    <button type="button" id="exportBtn">Download review file</button>
+  </div>
+  <p id="exportMsg" role="status" class="meta">The file stays on this device. It holds your name or initials, the date, and your verdicts and notes.</p>
+</div>
+
+<script src="sign-motion.js"></script>
+<script src="character.js"></script>
+<script>
+(function () {
+  function el(id) { return document.getElementById(id); }
+  // The keys are the verdicts tools/apply-review.js knows (tests/review-check.js compares the two lists).
+  var VERDICTS = [
+    { key: "correct", en: "Correct", ur: "درست", expression: "PSL signers sign it this way and would understand it.", sign: "This is the PSL sign for these words and it is clear." },
+    { key: "wrong-order", en: "Wrong order", ur: "اشاروں کی ترتیب غلط", expression: "Right signs, wrong order. Write the right order below." },
+    { key: "wrong-sign", en: "Wrong sign", ur: "اشارہ غلط", expression: "A sign is wrong, missing or too many. Say which in the note.", sign: "This is not the PSL sign for these words." },
+    { key: "unclear-movement", en: "Unclear movement", ur: "حرکت واضح نہیں", expression: "Right signs, but the hands or arms are hard to read.", sign: "Right sign, but the hands or arms are hard to read." },
+    { key: "face-needed", en: "Face or head needed", ur: "چہرے یا سر کی حرکت چاہیے", expression: "Hands right, but the face or head movement is missing or wrong.", sign: "Hands right, but this sign needs a face or head movement." }
+  ];
+  var MARKER = {
+    question: "Marked as a question. The character shows it only with the eyebrows and the head (a developer's rule).",
+    negation: "Marked as a negative. The character shakes its head while the hands are up for NOT, and blinks once when the hands go down (a developer's rules).",
+    none: "No face or head marker. The face stays neutral, except that the eyes blink once when the hands go down (a developer's rule)."
+  };
+  var items = [], current = -1, dirty = false;
+  var form = el("form"), order = el("order"), note = el("note");
+
+  function label(key) { for (var i = 0; i < VERDICTS.length; i++) { if (VERDICTS[i].key === key) { return VERDICTS[i].en; } } return "not reviewed"; }
+  function listButton(item) {
+    var st = item.button.lastChild, r = item.result;
+    st.textContent = r.verdict ? label(r.verdict) : r.note || r.order ? "note, no verdict" : "not reviewed";
+    item.button.dataset.state = !r.verdict ? "none" : r.verdict === "correct" ? "correct" : "problem";
+  }
+  function counts() {
+    var done = items.filter(function (it) { return it.result.verdict; }).length;
+    el("count").textContent = "All items: " + done + " of " + items.length + " have a verdict";
+  }
+
+  function show(i) {
+    if (!items.length) { return; }
+    current = Math.max(0, Math.min(items.length - 1, i));
+    var item = items[current], isSign = item.kind === "sign", n = items.filter(function (it) { return it.kind === item.kind; });
+    el("pos").textContent = (isSign ? "Single sign " : "Expression ") + (n.indexOf(item) + 1) + " of " + n.length;
+    el("about").textContent = isSign ? "Dictionary recording " + item.label + ". English: " + item.en + ". Used in: " + item.usedIn.join(" / ") : "Does the character sign this meaning the way PSL signers do?";
+    el("signs").textContent = "";
+    item.signs.forEach(function (id) { var li = document.createElement("li"); li.textContent = id.toUpperCase(); el("signs").appendChild(li); });
+    el("marker").textContent = MARKER[item.nonmanual || "none"];
+    VERDICTS.forEach(function (v) {
+      v.row.hidden = !v[item.kind];
+      v.help.textContent = v[item.kind] || "";
+      v.input.checked = item.result.verdict === v.key;
+    });
+    el("orderRow").hidden = isSign;
+    order.value = item.result.order;
+    note.value = item.result.note;
+    items.forEach(function (it) { it.button.setAttribute("aria-current", it === item); });
+    el("prevBtn").disabled = current === 0;
+    el("nextBtn").textContent = current === items.length - 1 ? "Last item: go to the download" : "Next";
+    window.Character.play(item.play);
+  }
+  // Every change in the form goes straight into the current item.
+  function keep() {
+    var item = items[current], checked = form.querySelector("input[name=verdict]:checked");
+    if (!item) { return; }
+    item.result = { verdict: checked ? checked.value : null, note: note.value.trim(), order: order.value.trim() };
+    dirty = true;
+    listButton(item);
+    counts();
+  }
+  form.addEventListener("input", keep);
+  form.addEventListener("submit", function (e) {   // Next, or Enter on a verdict or in the order box
+    e.preventDefault();
+    if (current === items.length - 1) { el("reviewer").focus(); } else { show(current + 1); }
+  });
+  el("prevBtn").addEventListener("click", function () { show(current - 1); });
+
+  VERDICTS.forEach(function (v) {
+    var row = document.createElement("label"), text = document.createElement("span"), ur = document.createElement("span");
+    v.row = row; v.input = document.createElement("input"); v.help = document.createElement("small");
+    row.className = "verdict";
+    v.input.type = "radio"; v.input.name = "verdict"; v.input.value = v.key;
+    text.textContent = v.en; text.appendChild(v.help);
+    ur.className = "ur"; ur.lang = "ur"; ur.dir = "rtl"; ur.textContent = v.ur;
+    row.appendChild(v.input); row.appendChild(text); row.appendChild(ur);
+    el("verdicts").appendChild(row);
+  });
+
+  function addItem(item, list, text, ur) {
+    var li = document.createElement("li"), b = document.createElement("button"), name = document.createElement("span"), u = document.createElement("span"), st = document.createElement("span"), i = items.length;
+    item.result = { verdict: null, note: "", order: "" };
+    item.button = b;
+    b.type = "button";
+    u.className = "ur"; u.lang = "ur"; u.dir = "rtl"; u.textContent = ur;
+    name.textContent = text + " ";
+    name.appendChild(u);
+    st.className = "st";
+    b.appendChild(name); b.appendChild(st);
+    b.addEventListener("click", function () { show(i); form.scrollIntoView({ block: "nearest" }); });
+    li.appendChild(b); list.appendChild(li);
+    items.push(item);
+    listButton(item);
+  }
+  function json(url) { return fetch(url).then(function (r) { if (!r.ok) { throw new Error(url); } return r.json(); }); }
+
+  if (!window.Character || !window.SignMotion) {
+    el("pos").textContent = "The app's character player did not start on this page. Tell the developer (tools/psl-review.html no longer fits character.js).";
+    return;
+  }
+  Promise.all([json("data/expressions.json"), json("data/vocabulary.json")]).then(function (d) {
+    var vocab = {}, used = [];
+    d[1].signs.forEach(function (s) { vocab[s.id] = s; });
+    d[0].expressions.forEach(function (e) {
+      addItem({ kind: "expression", id: e.id, signs: e.signs, nonmanual: e.nonmanual || null, play: e }, el("listExpressions"), e.en, e.ur);
+      e.signs.forEach(function (id) { if (used.indexOf(id) < 0) { used.push(id); } });
+    });
+    used.forEach(function (id) {
+      var s = vocab[id], title = id.toUpperCase();
+      addItem({ kind: "sign", id: id, signs: [id], label: s.label, frames: s.frames, en: s.en.slice(0, 4).join(", "),
+        usedIn: d[0].expressions.filter(function (e) { return e.signs.indexOf(id) >= 0; }).map(function (e) { return e.en; }),
+        play: { id: "sign:" + id, en: title + " (single sign)", ur: s.ur.slice(0, 4).join("، "), signs: [id] } }, el("listSigns"), title, s.ur[0]);
+    });
+    counts();
+    show(0);
+    window.scrollTo(0, 0);   // the player scrolls its panel into view; the page starts at its title and explanation
+  }).catch(function (e) { el("pos").textContent = "The sign lists could not be loaded (" + e.message + "). Open this page from the local server, not as a file."; });
+
+  // The review file. Each verdict carries what was on screen (sign order, marker, recording),
+  // so a verdict is not counted for something that was changed afterwards.
+  el("exportBtn").addEventListener("click", function () {
+    var who = el("reviewer").value.trim(), date = el("date").value, msg = el("exportMsg"), out, a;
+    var touched = items.filter(function (it) { return it.result.verdict || it.result.note || it.result.order; });
+    if (!who || !date) { msg.textContent = "Type your name or initials and the date of this review first."; el(who ? "date" : "reviewer").focus(); return; }
+    if (!touched.length) { msg.textContent = "There is nothing to download yet: no item has a verdict or a note."; return; }
+    out = { format: "psl-review", version: 1, reviewer: who, date: date, expressions: [], signs: [] };
+    touched.forEach(function (it) {
+      var r = it.result;
+      if (it.kind === "sign") { out.signs.push({ id: it.id, label: it.label, frames: it.frames, verdict: r.verdict, note: r.note }); }
+      else { out.expressions.push({ id: it.id, signs: it.signs, nonmanual: it.nonmanual, verdict: r.verdict, note: r.note, order: r.order }); }
+    });
+    a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(out, null, 2) + "\n"], { type: "application/json" }));
+    a.download = "psl-review-" + date + "-" + who.replace(/[^\p{L}\p{M}\p{N}]+/gu, "-").replace(/^-|-$/g, "") + ".json";
+    a.click();
+    URL.revokeObjectURL(a.href);
+    dirty = false;
+    msg.textContent = "Downloaded " + a.download + ": " + out.expressions.length + " expressions and " + out.signs.length + " signs, " +
+      (items.length - items.filter(function (it) { return it.result.verdict; }).length) + " items still without a verdict. Give this file to the developer.";
+  });
+  window.addEventListener("beforeunload", function (e) { if (dirty) { e.preventDefault(); } });
+})();
+</script>
+</body>
+</html>

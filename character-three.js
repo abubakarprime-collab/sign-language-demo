@@ -5,8 +5,9 @@
 //  - Front view only: the recorded depth is too noisy for a side view.
 //  - The viewer faces the signer: the signer's right hand is on the viewer's left
 //    (same as tools/sign-viewer.html).
-//  - The face is drawn but never moves, and the head keeps one orientation: the
-//    recordings hold no usable face data.
+//  - The recordings hold no usable face data. The eyebrows, the head tilt, the head
+//    shake and the blink are placed from the cue values character.js works out by
+//    rule; with all of them 0 the face is neutral.
 //  - Nothing is drawn until render() is called; there is no loop in here.
 
 import * as THREE from "./vendor/three/three.module.js";
@@ -19,8 +20,10 @@ var HEAD = { x: 0.082, y: 0.108, z: 0.095 };
 // Light hands on darker clothes and a dark background: hand on background 13.8:1, on torso 5.5:1.
 var COLOUR = { background: 0x0f1b2d, torso: 0x2f5d8a, sleeve: 0x24486b, skin: 0xb07a48, hand: 0xffe2b8, ink: 0x1a1a1a };
 var MARGIN = 0.06, HALF_FOV = 15 * Math.PI / 180;
+// A full cue: eyebrows up 10 mm with the head tilted 8 degrees forward, a head shake of 10 degrees to each side.
+var BROW_Y = 0.042, BROW_UP = 0.01, EYE_H = 0.014, TILT = 8 * Math.PI / 180, SHAKE = 10 * Math.PI / 180;
 
-// Returns { setPose, fit, render }, or throws when WebGL is not available.
+// Returns { setPose, fit, render, face }, or throws when WebGL is not available.
 export function createMannequin(canvas) {
   var torsoSize = window.SignMotion.T.torso;
   var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
@@ -43,10 +46,12 @@ export function createMannequin(canvas) {
   var torso = mesh(trunk, mat.torso), neck = mesh(tube, mat.skin), head = new THREE.Group();
   scene.add(head);
   mesh(sphere, mat.skin, head).scale.set(HEAD.x, HEAD.y, HEAD.z);
-  // Face: fixed marks so the viewer can see which way the character looks. It does not move.
+  // Face: simple marks so the viewer can see which way the character looks. Only the eyebrows and eyelids move.
+  var eyes = [], brows = [];
   [-1, 1].forEach(function (s) {
-    var eye = mesh(sphere, mat.ink, head); eye.position.set(s * 0.032, 0.012, 0.087); eye.scale.set(0.011, 0.014, 0.006);
-    var brow = mesh(sphere, mat.ink, head); brow.position.set(s * 0.033, 0.042, 0.086); brow.scale.set(0.02, 0.0045, 0.005);
+    var eye = mesh(sphere, mat.ink, head); eye.position.set(s * 0.032, 0.012, 0.087); eye.scale.set(0.011, EYE_H, 0.006);
+    var brow = mesh(sphere, mat.ink, head); brow.position.set(s * 0.033, BROW_Y, 0.086); brow.scale.set(0.02, 0.0045, 0.005);
+    eyes.push(eye); brows.push(brow);
   });
   var mouth = mesh(sphere, mat.ink, head); mouth.position.set(0, -0.05, 0.08); mouth.scale.set(0.022, 0.004, 0.005);
   var nose = mesh(sphere, mat.skin, head); nose.position.set(0, -0.012, 0.096); nose.scale.set(0.011, 0.016, 0.012);
@@ -68,13 +73,17 @@ export function createMannequin(canvas) {
   function ball(o, p, r) { o.position.copy(p); o.scale.setScalar(r); }
 
   // f: one frame from sign-motion.js (225 numbers, mm, x = signer's left, y = down, z = away from the viewer).
-  function setPose(f) {
+  // cue: { question: 0..1, shake: -1..1, blink: 0..1 } from character.js.
+  function setPose(f, cue) {
     for (i = 0; i < 75; i++) { P[i].set(f[i * 3] / 1000, -f[i * 3 + 1] / 1000, -f[i * 3 + 2] / 1000); }   // a half turn, not a mirror
     shoulders.addVectors(P[11], P[12]).multiplyScalar(0.5);
     hips.addVectors(P[23], P[24]).multiplyScalar(0.5);
     seg(torso, hips, shoulders, torsoSize.halfW / 1000, torsoSize.halfD / 1000);
     head.position.addVectors(P[7], P[8]).multiplyScalar(0.5);
     seg(neck, shoulders, head.position, R.neck);
+    // The head turns about its own centre, so it stays inside the sphere sign-motion.js keeps the hands out of.
+    head.rotation.set(cue.question * TILT, cue.shake * SHAKE, 0);
+    for (i = 0; i < 2; i++) { brows[i].position.y = BROW_Y + cue.question * BROW_UP; eyes[i].scale.y = EYE_H * (1 - 0.9 * cue.blink); }
     [[11, 13, 15, 33], [12, 14, 16, 54]].forEach(function (k, s) {
       var arm = arms[s], hand = k[3], j;
       ball(arm.shoulder, P[k[0]], R.shoulder); seg(arm.upper, P[k[0]], P[k[1]], R.upper);
@@ -84,6 +93,9 @@ export function createMannequin(canvas) {
       for (j = 0; j < 21; j++) { ball(arm.joints[j], P[hand + j], j % 4 === 0 && j > 0 ? R.tip : j < 2 || j % 4 === 1 ? R.palm : R.finger); }
     });
   }
+
+  // What the face shows now (for the tests): head tilt and turn in radians, eyebrow lift in metres, eye opening 0..1.
+  function face() { return { tilt: head.rotation.x, turn: head.rotation.y, brow: brows[0].position.y - BROW_Y, eye: eyes[0].scale.y / EYE_H }; }
 
   // Frames the camera on everything the given frames will show, so no hand leaves the picture.
   var shown = null;
@@ -117,5 +129,5 @@ export function createMannequin(canvas) {
   new ResizeObserver(function () { if (shown) { fit(shown); render(); } }).observe(canvas);
   canvas.addEventListener("webglcontextrestored", render);
 
-  return { setPose: setPose, fit: fit, render: render };
+  return { setPose: setPose, fit: fit, render: render, face: face };
 }

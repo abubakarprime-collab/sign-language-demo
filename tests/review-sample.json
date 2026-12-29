@@ -1,0 +1,25 @@
+{
+  "format": "psl-review",
+  "version": 1,
+  "test": true,
+  "reviewer": "TEST-A (made up)",
+  "date": "2027-01-10",
+  "expressions": [
+    { "id": "please-wait", "signs": ["wait"], "nonmanual": null, "verdict": "correct", "note": "", "order": "" },
+    { "id": "i-need-help", "signs": ["i", "help"], "nonmanual": null, "verdict": "correct", "note": "made-up note", "order": "" },
+    { "id": "i-do-not-need-help", "signs": ["i", "help", "not"], "nonmanual": "negation", "verdict": "wrong-order", "note": "", "order": "i not help" },
+    { "id": "do-you-need-help", "signs": ["you", "help"], "nonmanual": "question", "verdict": "face-needed", "note": "made-up note", "order": "" },
+    { "id": "i-am-thirsty", "signs": ["i", "thirst"], "nonmanual": null, "verdict": "correct", "note": "", "order": "" },
+    { "id": "welcome", "signs": ["welcome"], "nonmanual": null, "verdict": "correct", "note": "", "order": "" },
+    { "id": "how-are-you", "signs": ["how", "you"], "nonmanual": "question", "verdict": "correct", "note": "", "order": "" },
+    { "id": "sorry", "signs": ["forgive"], "nonmanual": null, "verdict": null, "note": "made-up note without a verdict", "order": "" },
+    { "id": "no-such-expression", "signs": ["i"], "nonmanual": null, "verdict": "correct", "note": "", "order": "" }
+  ],
+  "signs": [
+    { "id": "i", "label": "pk-hfad-1_i(me)", "frames": 41, "verdict": "correct", "note": "" },
+    { "id": "help", "label": "pk-hfad-1_help", "frames": 42, "verdict": "correct", "note": "" },
+    { "id": "wait", "label": "pk-hfad-1_wait", "frames": 36, "verdict": "correct", "note": "" },
+    { "id": "thirst", "label": "pk-hfad-1_thirst", "frames": 61, "verdict": "unclear-movement", "note": "made-up note" },
+    { "id": "forgive", "label": "pk-hfad-1_forgive", "frames": 47, "verdict": "wrong-sign", "note": "" }
+  ]
+}

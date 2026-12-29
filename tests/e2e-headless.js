@@ -75,7 +75,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (let i = 0; i < 20 && psl.length < 5; i++) { await sleep(250); psl = JSON.parse(await ev("JSON.stringify([...document.querySelectorAll('#convLog .turn-psl')].map(b => ({id: b.getAttribute('data-psl'), gloss: (b.querySelector('.psl-gloss') || {}).textContent || '', choices: [...b.querySelectorAll('.psl-choice')].map(c => c.textContent)})))")); }
   await ev("document.querySelector('#convLog .psl-choice').click(); 1");
   const picked = JSON.parse(await ev("(function () { var b = document.querySelector('#convLog .turn-psl'); return JSON.stringify({id: b.getAttribute('data-psl'), head: b.querySelector('.psl-head').textContent, first: document.querySelector('#convLog .turn-en').textContent}); })()"));
-  const pslOk = psl.length === 5 && psl[0].id === 'none' && psl[0].choices.length > 0 && !psl[0].choices.some(c => /water/i.test(c)) && psl[1].id === 'none' && psl[2].id === 'i-need-help' && psl[2].gloss === 'Signs: I \u2192 HELP' && psl[3].id === 'i-do-not-need-help' && /NOT/.test(psl[3].gloss) && psl[4].id === 'i-am-thirsty'
+  const pslOk = psl.length === 5 && psl[0].id === 'none' && psl[0].choices.length > 0 && !psl[0].choices.some(c => /water/i.test(c)) && psl[1].id === 'none' && psl[2].id === 'i-need-help' && psl[2].gloss === 'Signs: I \u2192 HELP' && psl[3].id === 'i-do-not-need-help' && /NOT \+ negation \(face and head: a developer's rule/.test(psl[3].gloss) && psl[4].id === 'i-am-thirsty'
     && picked.id !== 'none' && /chosen by the hearing person/.test(picked.head) && picked.first === 'Do you need water?';
   console.log((pslOk ? "PASS" : "FAIL") + " translation:", JSON.stringify(psl), JSON.stringify(picked));
   // Speech: the whole browser path (module worker, ORT wasm, decodeAudioData) on a known English clip.
@@ -156,6 +156,48 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const moving = await until(st => st.t > 0, 5000);
     await send("Emulation.setEmulatedMedia", { features: [] });
     console.log((still.status === "paused" && still.t === 0 && /Motion is reduced/.test(still.now) && moving.status === "playing" ? "PASS" : "FAIL") + " character respects reduced motion:", JSON.stringify({status: still.status, t: still.t, now: still.now, afterReplay: moving.status}));
+    // 7. Face and head cues (a developer's rules, not recorded motion): the values the player works out (cue) and what the
+    //    mannequin then shows (face: head tilt and turn in radians, eyebrow lift in metres, eye opening 0..1).
+    //    Question: eyebrows and head tilt from the first sign until the hands of the last one go down, most on the last sign.
+    //    Negative: a head shake to both sides while the hands are up for NOT only. Statement: neither. A blink only when the
+    //    hands go down after the last sign and never with a cue. Every value depends on the time alone: the same moment gives
+    //    the same value again.
+    const cues = JSON.parse(await ev(`(async function () {
+      var C = window.Character, list = (await (await fetch('data/expressions.json')).json()).expressions, out = {};
+      for (var id of ['do-you-need-help', 'i-do-not-need-help', 'i-need-help']) {
+        var e = list.find(function (x) { return x.id === id; });
+        await C.play(e, false);
+        var signs = await Promise.all(e.signs.map(function (k) { return fetch('data/signs/' + k + '.json').then(function (r) { return r.json(); }); }));
+        var tl = window.SignMotion.buildTimeline(signs), m = tl.marks.map(function (k) { return { id: k.id, from: k.from / tl.fps, to: k.to / tl.fps, on: k.on / tl.fps, off: k.off / tl.fps }; });
+        var last = m[m.length - 1], not = m.find(function (k) { return k.id === 'not'; }) || last;
+        var at = function (t) { C.seek(t); return C.state().cue; }, mid = function (k) { return (k.from + k.to) / 2; };
+        var r = out[id] = { face: document.getElementById('charFace').textContent, start: at(0), firstSign: at(mid(m[0])), lastSign: at(mid(last)), down: at(Math.min(last.off + 0.4, tl.duration)), end: at(tl.duration), again: at(mid(m[0])),
+          maxQuestion: 0, shakeMin: 0, shakeMax: 0, shakeOutsideNot: 0, maxBlink: 0, blinkWithCue: 0, blinkBeforeEnd: 0, maxStep: 0, tilt: 0, brow: 0, turnMin: 0, turnMax: 0, eye: 1 }, prev = at(0);
+        for (var t = 0.02; t < tl.duration; t += 0.02) {
+          var c = at(t), f = C.state().face;
+          r.tilt = Math.max(r.tilt, f.tilt); r.brow = Math.max(r.brow, f.brow); r.turnMin = Math.min(r.turnMin, f.turn); r.turnMax = Math.max(r.turnMax, f.turn); r.eye = Math.min(r.eye, f.eye);
+          r.maxQuestion = Math.max(r.maxQuestion, c.question); r.shakeMin = Math.min(r.shakeMin, c.shake); r.shakeMax = Math.max(r.shakeMax, c.shake); r.maxBlink = Math.max(r.maxBlink, c.blink);
+          if (t < not.on || t > not.off) { r.shakeOutsideNot = Math.max(r.shakeOutsideNot, Math.abs(c.shake)); }
+          if (c.blink && (c.question || c.shake)) { r.blinkWithCue++; }
+          if (c.blink && t < last.off) { r.blinkBeforeEnd++; }
+          r.maxStep = Math.max(r.maxStep, Math.abs(c.question - prev.question), Math.abs(c.shake - prev.shake));   // eased: no jump between two moments 0.02 s apart
+          prev = c;
+        }
+      }
+      return JSON.stringify(out); })()`));
+    const cq = cues["do-you-need-help"], cn = cues["i-do-not-need-help"], cs = cues["i-need-help"], brief = o => JSON.stringify(o, (k, v) => typeof v === "number" ? +v.toFixed(3) : v);
+    const RULE = /rule written by a developer.* not taken from the recording .* not been reviewed by a Deaf PSL signer/;
+    const qOk = /^Question: /.test(cq.face) && RULE.test(cq.face) && cq.start.question === 0 && cq.down.question === 0 && cq.end.question === 0 && cq.firstSign.question > 0.3 && cq.lastSign.question > 0.99 && cq.lastSign.question > cq.firstSign.question
+      && cq.again.question === cq.firstSign.question && cq.shakeMin === 0 && cq.shakeMax === 0 && cq.maxBlink === 0 && cq.maxStep < 0.3
+      && cq.tilt > 0.1 && cq.brow > 0.008 && cq.turnMin === 0 && cq.turnMax === 0 && cq.eye === 1;
+    console.log((qOk ? "PASS" : "FAIL") + " question cue (eyebrows and head tilt) until the hands of the last sign go down, strongest on the last, and drawn:", brief(cq));
+    const nOk = /^Negative: /.test(cn.face) && RULE.test(cn.face) && cn.maxQuestion === 0 && cn.shakeMax > 0.5 && cn.shakeMin < -0.5 && cn.shakeOutsideNot === 0 && cn.start.shake === 0 && cn.firstSign.shake === 0 && cn.end.shake === 0
+      && cn.blinkWithCue === 0 && cn.end.blink === 0 && cn.maxStep < 0.3
+      && cn.turnMax > 0.1 && cn.turnMin < -0.1 && cn.tilt === 0 && cn.brow === 0 && cn.eye < 0.3;
+    console.log((nOk ? "PASS" : "FAIL") + " negation cue (head shake) while the hands are up for NOT only, and drawn:", brief(cn));
+    const sOk = cs.face === "" && cs.maxQuestion === 0 && cs.shakeMin === 0 && cs.shakeMax === 0 && cs.maxBlink > 0.5 && cs.blinkBeforeEnd === 0 && cs.end.blink === 0
+      && cs.tilt === 0 && cs.brow === 0 && cs.turnMin === 0 && cs.turnMax === 0 && cs.eye < 0.3;
+    console.log((sOk ? "PASS" : "FAIL") + " statement has no question or negation cue, one blink as the hands go down after the last sign, and drawn:", brief(cs));
   }
   await ev("document.getElementById('convClearBtn').click(); 1");
   const clr = JSON.parse(await ev("JSON.stringify({n: document.querySelectorAll('#convLog li').length, emptyShown: !document.getElementById('convEmpty').hidden, clearDisabled: document.getElementById('convClearBtn').disabled, characterHidden: document.getElementById('charPanel').hidden, character: window.Character.state().status})"));

@@ -56,7 +56,12 @@ No `gh`. Playwright is not installed; headless Chrome via CDP works (see Testing
   player + panel (`#charPanel`): Replay, Pause, Speed 0.5/0.75/1, Full screen, reduced
   motion, lost WebGL context, load errors; `window.Character = { play, clear, seek, state }`.
   Three.js (`vendor/three/`, 0.188, 0.83 MB) and sign files load on the first matched reply.
-  The face is drawn but static: question/negation are named in text, never animated.
+  Face cues (Phase 9) are AUTHORED rules, not from the recording and not reviewed: question =
+  raised brows + small forward head tilt, negation = one small head shake during NOT, one
+  blink as the hands go down. The panel says so. `Character.state().face` reports them.
+- `tools/psl-review.html` (developer tool, not linked): a Deaf PSL signer reviews the 24
+  expressions and 22 signs and downloads a JSON; `tools/apply-review.js [--write]` turns it
+  into validation states; procedure and open questions in `docs/VALIDATION.md`.
 - `voice.js`: Web Speech TTS, Urdu -> Hindi voice -> English fallback. Does not speak while
   the microphone is open (`window.Speech.isRecording()`).
 - `speech.js` + `speech-worker.js` (module worker): mic button in the Conversation panel,
@@ -89,6 +94,7 @@ http://127.0.0.1:8000/ (or double-click `start-demo.bat`). `file://` disables th
 - Data files: `node tests/data-check.js` (schema, sizes, hand presence).
 - Character motion: `node tests/motion-check.js` (all 65 signs and 24 expressions: bone
   lengths, no forearm in the torso, idle hand stays relaxed, wrist steps, no NaN).
+- Review tools: `node tests/review-check.js` (apply-review on `tests/review-sample.json`).
 - Translation: `node tests/translate-check.js` (expression schema, sign ids exist, no spelling
   shared by two expressions, the six spec section 12 sentences, negation never crossed).
 - Speech: `node tests/speech-bench.mjs [beams]` (Node, no browser): load time, memory, speed
@@ -193,11 +199,30 @@ recording in doctor/tea/ambulance; the arm returns almost to rest between signs;
 only still frames were looked at, so motion on the Intel UHD, real full screen and offline
 playback need a human run. No Deaf PSL signer has seen it: everything is "development".
 
+## Phase 9 (2026-12-30): character animation; validation NOT done (no Deaf PSL signer)
+8-agent workflow (3 builders, 3 reviewers, verify, fix); 19 of 21 findings real, all fixed
+except one data limit. Motion: hands travel directly between signs (join mean 0.82 -> 0.32 s,
+multi-sign expressions 58.8 -> 48.7 s in total), clips turned to face front (`faceFront`),
+elbows closer to the recording (front-view mean 72 -> 60 mm), lone misfiled hand shapes
+dropped, head re-centred on the template shoulders. Cache name v10.
+First real-GPU number: 59-60 fps on the Intel UHD at 693x560 with ~1 ms script per frame,
+measured while the CPU was at 100% from other sessions; nothing runs when paused or ended.
+Known limits: the hand in I (and TEA left) is squashed flat in the recording itself, nothing
+to repair from; WAIT idle arm looks akimbo; one-armed slow raises after another sign are not
+covered (no current expression); elbow 3D error has a ~96 mm floor from fixed template bones;
+motion was judged from still frames only; real full screen untested; face checks read
+positions, not pixels. Under heavy load `python -m http.server` refused parallel requests
+(14 of 20), which makes the e2e flaky and can leave a script unloaded until a page reload.
+That machine reported 31.75 GB RAM (this file said 15.7 GB; not re-checked).
+Every expression is still `validation: development`.
+
 ## State
-Phases 1-8 approved (Phase 8 on 2026-12-29, also pushed to `main`).
+Phases 1-8 approved (Phase 8 on 2026-12-29, also pushed to `main`). Phase 9 implemented,
+awaiting owner approval; it is on `development` only.
 GitHub: origin = abubakarprime-collab/sign-language-demo (public). Completed phases are pushed
 to `development` (owner instruction 2026-12-29). `main` is the live GitHub Pages site and has
 Phases 1-8; pushing a later phase to `main` needs the owner's yes.
-Next: Phase 9 (character animation and linguistic validation; needs a Deaf PSL signer).
+Next: Phase 10 (recognition accuracy improvements). Linguistic validation stays open until a
+Deaf PSL signer is available (run `tools/psl-review.html`, see `docs/VALIDATION.md`).
 Note: a separate Claude session in Downloads/zelvastylegerman launches Godot windows;
 unrelated to this project.

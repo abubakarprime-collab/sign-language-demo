@@ -71,7 +71,7 @@
     var ur = line(box, "psl-ur", e.ur);
     ur.lang = "ur"; ur.dir = "rtl";
     line(box, "psl-gloss", "Signs: " + e.signs.join(" \u2192 ").toUpperCase() +
-      (e.nonmanual ? " + " + e.nonmanual + " (face; not shown by the character)" : ""));
+      (e.nonmanual ? " + " + e.nonmanual + " (face and head: a developer's rule on the character, not reviewed)" : ""));
     if (e.validation === "development") {
       line(box, "psl-note", "Development: this sign order has not been reviewed by a Deaf PSL signer yet.");
     }

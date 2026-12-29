@@ -47,10 +47,24 @@ function guardProblems(f, head) {
 }
 
 // 1. Every sign bakes into drawable frames.
-let frames = 0, clamped = 0;
+let frames = 0, clamped = 0, idleOut = 0;
+const elbowOff = { all: [], doctor: [] };      // raised arms: baked elbow to recorded elbow, seen from the front, mm
+const median = a => a.slice().sort((x, y) => x - y)[a.length >> 1];
 for (const id in signs) {
-  const baked = M.bakeSign(signs[id]), seen = new Set();
+  const baked = M.bakeSign(signs[id]), seen = new Set(), turned = M.faceFront(signs[id].frames);
   check(baked.length === signs[id].frames.length, id + ": frame count changed");
+  // The head stays on the neck: the shoulder line leans in some clips (DOCTOR 39 mm, WAIT 52 mm the other way)
+  // and the head with it, but the drawn shoulders do not (the head was up to 30 mm beside the neck).
+  const headX = median(baked.map(f => (f[21] + f[24]) / 2));
+  check(Math.abs(headX) < 25, id + ": the head is " + headX.toFixed(0) + " mm to the side of the neck");
+  baked.forEach((f, i) => ARMS.forEach(([, el, wr], side) => {
+    // An arm that hangs at rest hangs straight: bent toward the recorded elbow it stood out to the side (136 mm at most).
+    if (Math.hypot(f[wr * 3] - rest[wr * 3], f[wr * 3 + 1] - rest[wr * 3 + 1]) <= 120) idleOut = Math.max(idleOut, (f[el * 3] - rest[el * 3]) * (side ? -1 : 1));
+    if (dist(pt(f, wr), pt(rest, wr)) < 120) return;
+    const off = Math.hypot(f[el * 3] - turned[i][el * 3], f[el * 3 + 1] - turned[i][el * 3 + 1]);
+    elbowOff.all.push(off);
+    if (id === "doctor" && side === 1) elbowOff.doctor.push(off);
+  }));
   baked.forEach((f, i) => {
     frames++;
     const r = frameProblems(f, 0.5);
@@ -75,29 +89,88 @@ for (const id in signs) {
   const f = M.bakeSign(signs.help)[20];
   check(ARMS.every(([, el, wr]) => Math.abs(f[el * 3]) - Math.abs(f[wr * 3]) < 80), "help: an elbow is far outside its hand");
 }
+// The elbow is drawn where the recording shows it from the front, as far as the longer template arm allows
+// (bent toward the recorded direction only: 72 mm on average, 138 mm on the right arm of DOCTOR).
+{
+  const mean = a => a.reduce((x, y) => x + y, 0) / a.length;
+  check(mean(elbowOff.all) < 65, "elbows are " + mean(elbowOff.all).toFixed(0) + " mm from the recording on average, seen from the front");
+  check(mean(elbowOff.doctor) < 110, "doctor: the right elbow is " + mean(elbowOff.doctor).toFixed(0) + " mm from the recording, seen from the front");
+}
+// A clip in which the performer stands turned (I 27 degrees, DOCTOR 30, QUICK 31, WAIT -29; usual 11) is turned
+// to the usual direction before it is used. Unturned, the pointing hand of I is outside the right shoulder.
+{
+  const yaw = F => F.map(f => Math.atan2(f[38] - f[35], f[33] - f[36]) * 180 / Math.PI).sort((a, b) => a - b)[F.length >> 1];
+  for (const id of ["i", "doctor", "quick", "wait"]) check(Math.abs(yaw(M.faceFront(signs[id].frames)) - T.turn) < 0.5, id + ": the clip is not turned to the usual direction");
+  const tip = M.bakeSign(signs.i).slice(18, 31).map(f => f[(54 + 8) * 3]);
+  check(tip.every(x => x > T.shoulder[1][0]), "i: the pointing finger is outside the shoulder (x " + Math.min(...tip).toFixed(0) + ")");
+}
+// A hand shape that is alone in time and points away from the pose's own hand is a tracking error, also on a
+// raised arm (BEVERAGE frame 20, EMERGENCY frame 38, left hand): the hand does not turn toward it.
+for (const [id, first, last] of [["beverage", 13, 24], ["emergency", 33, 44]]) {
+  const baked = M.bakeSign(signs[id]), turned = M.faceFront(signs[id].frames);
+  const off = Math.max(...baked.slice(first, last + 1).map((f, i) => {
+    const t = turned[first + i], own = pt(t, 17).map((v, c) => v + t[19 * 3 + c] - 2 * t[15 * 3 + c]);
+    return angle(from(pt(f, 33), pt(f, 33 + 9)), own);
+  }));
+  check(off < 70, id + ": the left hand turns " + off.toFixed(0) + " degrees away from the pose's own hand");
+}
+check(idleOut < 80, "the elbow of a hanging arm stands " + idleOut.toFixed(0) + " mm further out than at rest");
 console.log(Object.keys(signs).length + " signs baked, " + frames + " frames (" + clamped + " where an arm at full reach gave up a body guard)");
 
 // 2. Every expression makes a timeline that starts and ends at rest and has no jumps.
-let longest = 0, worstStep = 0;
+let longest = 0, worstStep = 0, worstElbow = 0;
 for (const e of expressions) {
   const tl = M.buildTimeline(e.signs.map(id => signs[id])), n = tl.frames.length, seen = new Set();
   check(tl.frames[0].every((v, i) => v === rest[i]) && tl.frames[n - 1].every((v, i) => v === rest[i]), e.id + ": does not start and end at rest");
   check(tl.marks.length === e.signs.length && tl.marks.every((m, i) => m.id === e.signs[i] && m.from > 0 && m.from <= m.to && m.to < n - 1 && (i === 0 || m.from > tl.marks[i - 1].to)), e.id + ": bad sign marks");
+  // on..off of a mark (the face and head cues follow it): the hands are up, without the raise from rest
+  // before the first sign and the lowering after the last one (the head shake ran on for 0.4 s while the hand of NOT went down).
+  const away = i => Math.max(...ARMS.map(([, , wr]) => dist(pt(tl.frames[i], wr), pt(rest, wr)))), first = tl.marks[0], last = tl.marks[tl.marks.length - 1];
+  check(tl.marks.every((m, i) => m.from <= m.on && m.on < m.off && m.off <= m.to && away(m.on) > 120 && away(m.off) > 120 && (i === 0 || m.on === m.from) && (m === last || m.off === m.to)), e.id + ": bad on..off in the sign marks");
+  check(first.on - first.from >= 8 && away(first.from) < away(first.on) && last.to - last.off >= 4 && away(last.to) < away(last.off), e.id + ": on..off includes the raise from rest or the lowering to rest");
   check(Math.abs(tl.duration - (n - 1) / 25) < 1e-9 && tl.fps === 25, e.id + ": bad duration");
   for (let i = 0; i < n; i++) {
     frameProblems(tl.frames[i], 0.5).out.forEach(m => seen.add(m.replace(/[-\d.]+/g, "#")));
     if (i) worstStep = Math.max(worstStep, dist(pt(tl.frames[i], 15), pt(tl.frames[i - 1], 15)), dist(pt(tl.frames[i], 16), pt(tl.frames[i - 1], 16)));
+    if (i) worstElbow = Math.max(worstElbow, dist(pt(tl.frames[i], 13), pt(tl.frames[i - 1], 13)), dist(pt(tl.frames[i], 14), pt(tl.frames[i - 1], 14)));
   }
   // Between two frames a fast elbow shortens the bones a little (4.4 mm at most, measured).
   for (let t = 0.01; t < tl.duration; t += 0.02) frameProblems(M.sampleAt(tl, t), 5).out.forEach(m => seen.add("between frames: " + m.replace(/[-\d.]+/g, "#")));
   // A sign that is followed by another one ends with its last tracked hand: after I, the idle
   // left arm does not sweep across the belly (that is the performer after the sign, not the sign).
   if (e.signs[0] === "i" && e.signs.length > 1) check(tl.frames.slice(tl.marks[0].from, tl.marks[0].to + 1).every(f => dist(pt(f, 15), pt(rest, 15)) < 120), e.id + ": the idle arm moves at the end of I");
+  // Between two signs an arm that is up at the end of the first and raised by the second goes straight there
+  // (it used to be lowered to rest and raised again) without a dip (into BEVERAGE the right hand went down
+  // 132 mm to the waist and up again, because the sign was started in the middle of a slow raise), the head
+  // does not hop (YOU to DOCTOR: 46 mm in 4 frames), and the body guards hold on the way. A hand in a join is
+  // carried by its forearm (blended on its own it bent back 131 degrees on the forearm).
+  for (let j = 0; j + 1 < tl.marks.length; j++) {
+    const a = tl.marks[j], b = tl.marks[j + 1], next = tl.frames.slice(b.from, b.to + 1);
+    const far = ARMS.map(([, , wr]) => Math.max(...next.map(f => dist(pt(f, wr), pt(rest, wr)))));
+    ARMS.forEach(([, , wr], side) => {
+      if (dist(pt(tl.frames[a.to], wr), pt(rest, wr)) < 120 || far[side] < 120 || far[side] < far[1 - side] / 2) return;
+      const low = Math.min(...tl.frames.slice(a.to, b.from + 1).map(f => dist(pt(f, wr), pt(rest, wr))));
+      check(low > 120, e.id + ": between " + a.id + " and " + b.id + " a hand used in both goes down to " + low.toFixed(0) + " mm from rest");
+      const ys = tl.frames.slice(a.to, Math.min(b.to, b.from + 10) + 1).map(f => f[wr * 3 + 1]), lowY = Math.max(...ys);
+      const dip = Math.min(lowY - ys[0], lowY - Math.min(...ys.slice(ys.indexOf(lowY))));
+      check(dip < 50, e.id + ": between " + a.id + " and " + b.id + " a hand goes down " + dip.toFixed(0) + " mm and up again");
+    });
+    const hop = Math.hypot(...[0, 1].map(c => (tl.frames[b.from][21 + c] + tl.frames[b.from][24 + c] - tl.frames[a.to][21 + c] - tl.frames[a.to][24 + c]) / 2));
+    check(hop < 30, e.id + ": between " + a.id + " and " + b.id + " the head moves " + hop.toFixed(0) + " mm");
+    for (let i = a.to + 1; i < b.from; i++) {
+      const f = tl.frames[i], g = guardProblems(f, pt(f, 7).map((v, c) => (v + f[8 * 3 + c]) / 2));
+      if (g.length) seen.add("in a join: " + g[0].replace(/[-\d.]+/g, "#"));
+      if (armInTorso(f)) seen.add("in a join: forearm inside the torso");
+      if (ARMS.some(([, el, wr, hand]) => angle(from(pt(f, el), pt(f, wr)), from(pt(f, wr), pt(f, hand + 9))) > 90)) seen.add("in a join: hand bent back on its forearm");
+    }
+  }
   seen.forEach(m => check(false, e.id + ": " + m));
   longest = Math.max(longest, tl.duration);
 }
 check(worstStep < 110, "wrist jumps " + worstStep.toFixed(0) + " mm in one frame");
-console.log(expressions.length + " expressions: longest " + longest.toFixed(1) + " s, largest wrist step " + worstStep.toFixed(0) + " mm/frame");
+// The elbow can jump on its own when a join is pushed around the head (SAFE to FRIEND: 528 mm with a wrist step of 98).
+check(worstElbow < 110, "elbow jumps " + worstElbow.toFixed(0) + " mm in one frame");
+console.log(expressions.length + " expressions: longest " + longest.toFixed(1) + " s, largest wrist step " + worstStep.toFixed(0) + " mm/frame, largest elbow step " + worstElbow.toFixed(0) + " mm/frame");
 
 // 3. A gap in the hand tracking is filled, not shown as a vanished or collapsed hand.
 {
