@@ -532,6 +532,7 @@
       else if (stopAslBtn && !stopAslBtn.disabled) { stopAslBtn.click(); }
     } else {
       stopCamera();
+      if (window.Speech) { window.Speech.stop(); }   // the reply box is hidden now: close the microphone
       if (window.PSLVideo && window.PSLVideo.reset) { window.PSLVideo.reset(); }
       setResult("No sign processed yet.");
       setStatus("Tap Start Camera, then Record Sign while you perform one sign.");

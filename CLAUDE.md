@@ -108,6 +108,7 @@ http://127.0.0.1:8000/ (or double-click `start-demo.bat`). `file://` disables th
   and WER on `tests/speech-clips/` (4 FLEURS clips, CC BY 4.0). Run on an idle machine.
 - End to end: `node tests/e2e-headless.js` (server on :8000, Chrome at default path);
   `--quick` skips the slow sample clips and the speech check (`--speech` adds it back).
+  Without `--quick` the three sample clips take 4-5 minutes each in software GL.
   Headless Chrome + CDP from Node, no deps. Kills
   its own browser tree and profile on exit (an earlier version leaked Chrome processes).
   Use `--use-angle=swiftshader --enable-unsafe-swiftshader` for WebGL; it is ~7 s/frame,
@@ -232,15 +233,28 @@ signers 82% -> 90% (position differs), 99% -> 84% (hand shape differs), 82% -> 6
 The limits 0.55 / 0.95 are provisional: D5 asked for recordings of other people before any
 limit change and none exist. Thirsty is the weakest sign. Cache name v11.
 
+## Phase 11 (2027-01-02): two-way conversation joined up
+Audit of the hand-overs between camera, voice, microphone, reply box and character. Fixed:
+a second click on Speak during the permission prompt opened the microphone twice; the
+microphone stayed open when the page went to the background or the mode changed to ASL
+(`Speech.stop`); a transcript overwrote words already typed (now added after them); every
+signer turn scrolled the page down to the log, away from the camera (now only the log
+scrolls); title and tagline said one direction. E2E additions: 20+20 repeated turns,
+microphone hand-over with a stand-in microphone (runs with the speech part), phone width
+390 without sideways overflow. Cache name v12. Left as is: camera analysis and speech
+recognition may run at the same time (not measured on the i3); the conversation panel is
+still below the camera, not beside it; a real microphone and a real two-person
+conversation were not tried.
+
 ## State
-Phases 1-9 approved (Phase 9 on 2027-01-02 by the owner's go-ahead; `main` still has
-Phases 1-8 only). Phase 10 implemented, awaiting owner approval; on `development` only.
+Phases 1-10 approved (Phase 10 on 2027-01-02; `main` still has Phases 1-8 only).
+Phase 11 implemented, awaiting owner approval; on `development` only.
 Owner direction 2027-01-02: go phase by phase, check everything professionally, report
 after each phase; going live is decided together afterwards.
 GitHub: origin = abubakarprime-collab/sign-language-demo (public). Completed phases are pushed
 to `development` (owner instruction 2026-12-29). `main` is the live GitHub Pages site and has
 Phases 1-8; pushing a later phase to `main` needs the owner's yes.
-Next: Phase 11 (integration). Linguistic validation stays open until a
+Next: Phase 12 (performance and resource optimisation). Linguistic validation stays open until a
 Deaf PSL signer is available (run `tools/psl-review.html`, see `docs/VALIDATION.md`).
 Note: a separate Claude session in Downloads/zelvastylegerman launches Godot windows;
 unrelated to this project.

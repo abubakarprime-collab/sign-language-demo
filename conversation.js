@@ -2,8 +2,8 @@
 // Two-way conversation strip (PSL mode).
 //  - Every recognition answer (Record Sign, Process Video) is added as the
 //    Deaf signer's turn. Sample clips are marked as such, never as a message.
-//  - The hearing person types a reply (Urdu or English); it is shown large
-//    for the signer to read.
+//  - The hearing person speaks or types a reply (Urdu or English); it is
+//    shown large for the signer to read.
 //  - Each reply is checked against the validated PSL expressions (translate.js).
 //    Only an exact listed meaning is shown as PSL; otherwise the text stays as
 //    written and the closest supported expressions are offered as choices.
@@ -46,7 +46,8 @@
     log.appendChild(li);
     empty.hidden = true;
     clearBtn.disabled = false;
-    li.scrollIntoView({ block: "nearest" });
+    // Scroll the log only. Moving the page would take the camera away from the signer.
+    log.scrollTop = log.scrollHeight;
   }
 
   // a: the answer object from psl-video.js ({ en, ur, closest?, sampleLabel? }).

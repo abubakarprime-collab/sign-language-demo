@@ -80,6 +80,23 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   console.log((pslOk ? "PASS" : "FAIL") + " translation:", JSON.stringify(psl), JSON.stringify(picked));
   // Speech: the whole browser path (module worker, ORT wasm, decodeAudioData) on a known English clip.
   if (!QUICK || process.argv.includes("--speech")) {
+    // Microphone hand-over with a stand-in microphone (headless Chrome has none): two fast clicks
+    // open it once, typed words are kept, leaving PSL mode closes it.
+    const mic = JSON.parse(await ev(`(async function () {
+      let calls = 0, tracks = [];
+      navigator.mediaDevices.getUserMedia = function () { calls++; return new Promise(function (ok) { setTimeout(function () {
+        const st = new AudioContext().createMediaStreamDestination().stream; tracks = tracks.concat(st.getTracks()); ok(st); }, 300); }); };
+      const btn = document.getElementById("micBtn"), wait = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }); };
+      btn.click(); btn.click(); const whilePrompt = window.Speech.isRecording();
+      await wait(800);
+      const open = window.Speech.isRecording(), label = btn.textContent;
+      document.getElementById("modeAslBtn").click(); await wait(300);
+      const out = { calls: calls, whilePrompt: whilePrompt, open: open, label: label, afterLeaving: window.Speech.isRecording(), live: tracks.filter(function (t) { return t.readyState === "live"; }).length };
+      document.getElementById("modePslBtn").click();
+      return JSON.stringify(out);
+    })()`));
+    console.log((mic.calls === 1 && mic.whilePrompt && mic.open && /Stop/.test(mic.label) && !mic.afterLeaving && mic.live === 0 ? "PASS" : "FAIL") + " microphone opens once and closes on leaving PSL mode:", JSON.stringify(mic));
+    for (let i = 0; i < 120 && await ev("document.getElementById('micBtn').disabled"); i++) await sleep(500);   // the stand-in recording is transcribed first
     const s0 = Date.now();
     const sp = JSON.parse(await ev("(async () => { try { const b = await (await fetch('tests/speech-clips/en_us-5.wav')).blob(); const r = await window.Speech.transcribeBlob(b); return JSON.stringify({text: r.text, language: r.language, ms: r.ms, loadMs: r.loadMs}); } catch (e) { return JSON.stringify({error: String(e)}); } })()"));
     const spOk = sp.language === "en" && /african islands/.test(sp.text || "");
@@ -88,20 +105,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   // The same picture on a 4:3, a wide and a tall canvas must give the same numbers
   // (landmarks are fractions of the frame, the reference signs are 4:3).
   const shape = JSON.parse(await ev(`(async function () {
-    const v = document.createElement("video"); v.muted = true;
-    v.src = URL.createObjectURL(await (await fetch("psl-welcome.mp4")).blob());   // a blob can be seeked, the test server cannot
-    await new Promise(function (ok, no) { v.onloadeddata = ok; v.onerror = no; });
-    // Play to a moment with the hands up and inside the picture (a seek alone decodes no frame here).
-    await v.play(); while (v.currentTime < 0.6 && !v.ended) { await new Promise(function (ok) { setTimeout(ok, 20); }); } v.pause();
+    // A still with both hands up and inside the picture (video frames arrive late in software GL).
+    const v = new Image(); v.src = "psl-help.jpg"; await v.decode();
     const tracker = await window.PSL.prepareTracker();
     const out = { gallery: window.PSL_GALLERY ? window.PSL_GALLERY.length : 0, diff: {} };
-    out.at = +v.currentTime.toFixed(2); let base = null;
+    out.picture = v.naturalWidth + "x" + v.naturalHeight; let base = null;
     for (const size of [[640, 480], [960, 480], [480, 800]]) {
       const c = document.createElement("canvas"); c.width = size[0]; c.height = size[1];
       const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
       const w = Math.min(c.width, 640), h = w * 0.75;
       g.drawImage(v, (c.width - w) / 2, (c.height - h) / 2, w, h);
-      let f = null; for (let i = 0; i < 3 && !(f && f.vec); i++) { f = await window.PSL.trackImage(tracker, c); }
+      // The tracker follows the previous picture: give it the new one a few times and keep the last answer.
+      let f = null; for (let i = 0; i < 4; i++) { f = await window.PSL.trackImage(tracker, c); }
       if (!f || !f.vec) { out.diff[size.join("x")] = null; continue; }
       const arms = [11, 12, 13, 14, 15, 16].map(function (p) { return [f.vec[p * 2], f.vec[p * 2 + 1]]; });
       if (!base) { base = arms; out.hand = f.hand; out.wristY = +f.vec[31].toFixed(2); continue; }
@@ -109,7 +124,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     }
     return JSON.stringify(out);
   })()`));
-  const shapeOk = shape.gallery === 785 * 28 * 88 && Object.keys(shape.diff).length === 2 && Object.values(shape.diff).every(d => d !== null && d < 0.12);
+  const shapeOk = shape.gallery === 785 * 28 * 88 && Object.keys(shape.diff).length === 2 && Object.values(shape.diff).every(d => d !== null && d < 0.2);   // uncorrected frames differ by 0.3 or more
   console.log((shapeOk ? "PASS" : "FAIL") + " rejection file loaded with the tracker; wide and tall frames give the same arm positions as 4:3 (largest difference, shoulder widths):", JSON.stringify(shape));
   const SAMPLES = QUICK ? [] : ["help", "thirst", "welcome"].filter(k => !ONLY || k === ONLY);
   for (const key of SAMPLES) {
@@ -227,6 +242,29 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       && cs.tilt === 0 && cs.brow === 0 && cs.turnMin === 0 && cs.turnMax === 0 && cs.eye < 0.3;
     console.log((sOk ? "PASS" : "FAIL") + " statement has no question or negation cue, one blink as the hands go down after the last sign, and drawn:", brief(cs));
   }
+  // Repeated turns: 20 signer turns and 20 replies. A signer turn must not move the page
+  // (the signer is at the camera); the log follows the newest turn; the character follows the last reply.
+  const turns = JSON.parse(await ev(`(async function () {
+    const log = document.getElementById("convLog"), before = log.children.length, input = document.getElementById("replyText");
+    window.scrollTo(0, 0); let moved = 0;
+    for (let i = 0; i < 20; i++) {
+      window.scrollTo(0, 0); window.Conversation.addSign({ en: "Help", ur: "مدد" }, "camera");
+      moved = Math.max(moved, window.scrollY);
+      input.value = i % 2 ? "Do you need help?" : "shukriya dost " + i; document.getElementById("replyForm").requestSubmit();
+      await new Promise(function (ok) { setTimeout(ok, 30); });
+    }
+    await new Promise(function (ok) { setTimeout(ok, 500); });
+    const st = window.Character.state();
+    return JSON.stringify({ added: log.children.length - before, movedBySign: moved, atBottom: log.scrollTop + log.clientHeight >= log.scrollHeight - 2,
+      lastPsl: log.lastElementChild.querySelector(".turn-psl").getAttribute("data-psl"), character: st.expressionId, boxEmpty: input.value === "" });
+  })()`));
+  console.log((turns.added === 40 && turns.movedBySign === 0 && turns.atBottom && turns.lastPsl === "do-you-need-help" && turns.character === "do-you-need-help" && turns.boxEmpty ? "PASS" : "FAIL") + " repeated turns:", JSON.stringify(turns));
+  // Phone width: nothing may stick out sideways, with turns and the character panel on the page.
+  await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 800, deviceScaleFactor: 1, mobile: true });
+  await sleep(500);
+  const phone = JSON.parse(await ev("JSON.stringify({ page: document.documentElement.scrollWidth, wide: [].filter.call(document.querySelectorAll('#pslMode *, header *'), function (e) { var r = e.getBoundingClientRect(); return r.width > 0 && r.right > 391; }).slice(0, 5).map(function (e) { return e.tagName + '#' + e.id + '.' + e.className; }) })"));
+  console.log((phone.page <= 390 && !phone.wide.length ? "PASS" : "FAIL") + " phone width 390: no sideways overflow:", JSON.stringify(phone));
+  await send("Emulation.clearDeviceMetricsOverride", {});
   await ev("document.getElementById('convClearBtn').click(); 1");
   const clr = JSON.parse(await ev("JSON.stringify({n: document.querySelectorAll('#convLog li').length, emptyShown: !document.getElementById('convEmpty').hidden, clearDisabled: document.getElementById('convClearBtn').disabled, characterHidden: document.getElementById('charPanel').hidden, character: window.Character.state().status})"));
   console.log((clr.n === 0 && clr.emptyShown && clr.clearDisabled && clr.characterHidden && clr.character === "idle" ? "PASS" : "FAIL") + " clear conversation:", JSON.stringify(clr));

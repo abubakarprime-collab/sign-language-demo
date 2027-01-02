@@ -20,6 +20,7 @@
 
   var worker = null, loaded = false, loadMs = 0, nextId = 1, waiting = {};
   var recorder = null, stream = null, chunks = [], stopTimer = 0, startedAt = 0;
+  var starting = false;          // waiting for the microphone (permission prompt)
 
   function say(text) { status.textContent = text; }
   function setLabel() { btn.textContent = recorder ? "⏹ Stop and transcribe" : "🎤 Speak (Urdu / English)"; }
@@ -66,11 +67,16 @@
   }
 
   function start() {
+    if (starting) { return; }      // a second click while the permission prompt is open
+    starting = true;
     // Never record the app's own voice output; the mic is for the person.
     if (window.speechSynthesis) { window.speechSynthesis.cancel(); }
     if (!loaded) { say("Loading the speech model (68 MB the first time, then from the offline cache)…"); }
     getWorker();
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (s) {
+      starting = false;
+      // The page went to the background or left PSL mode while the prompt was open.
+      if (document.hidden || btn.offsetParent === null) { s.getTracks().forEach(function (t) { t.stop(); }); return; }
       stream = s;
       chunks = [];
       recorder = new MediaRecorder(s);
@@ -83,7 +89,8 @@
         say("Transcribing " + seconds + " s of speech on this device…");
         transcribeBlob(blob).then(function (r) {
           if (!r.text) { say("Nothing was heard. Speak closer to the microphone and try again."); return; }
-          input.value = r.text;
+          // Keep what was already typed: the words are added after it.
+          input.value = (input.value.trim() ? input.value.trim() + " " : "") + r.text;
           input.dir = "auto";
           input.focus();
           say("Heard " + (r.language === "ur" ? "Urdu" : "English") + " in " + (r.ms / 1000).toFixed(1) + " s. Check the words, correct them if needed, then press Send reply.");
@@ -97,6 +104,7 @@
       say("Listening… speak now, then press Stop (stops by itself after " + MAX_SECONDS + " s).");
       stopTimer = setTimeout(stop, MAX_SECONDS * 1000);
     }).catch(function (err) {
+      starting = false;
       say("Microphone not available: " + (err.name === "NotAllowedError" ? "permission was refused." : err.message));
       releaseMic();
     });
@@ -108,10 +116,13 @@
 
   btn.addEventListener("click", function () { if (recorder) { stop(); } else { start(); } });
   window.addEventListener("pagehide", releaseMic);
+  // Never listen in the background: stop, and transcribe what was said so far.
+  document.addEventListener("visibilitychange", function () { if (document.hidden) { stop(); } });
   setLabel();
 
   window.Speech = {
     transcribeBlob: transcribeBlob,
-    isRecording: function () { return !!recorder; }
+    stop: stop,
+    isRecording: function () { return starting || !!recorder; }
   };
 })();
