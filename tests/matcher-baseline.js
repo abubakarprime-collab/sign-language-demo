@@ -33,6 +33,20 @@ for (const k of ["help", "welcome"]) { const f = T[k].frames, cut = f.slice(0, 2
 console.log("== speed warps ==");
 const warp = (seq, factor) => seq.map((_, k) => { const pos = Math.min(27, Math.pow(k / 27, factor) * 27), a = Math.floor(pos), b = Math.min(a + 1, 27), t = pos - a; return seq[a].map((v, i) => v + (seq[b][i] - v) * t); });
 for (const k of keys) for (const f of [0.7, 1.4]) { const r = m.pslClassify(warp(T[k].frames, f), T, G); check(`speed x${f} ${k} -> ${show(r)}`, r.status === "detected" && r.sign === k); }
+console.log("== Process Video: a whole clip is answered with few dictionary scans ==");
+{
+  let calls = 0;
+  Object.assign(globalThis, { PSL_TEMPLATES: T, PSL_GALLERY: G, pslClassify: (a, b, c, d) => { calls++; return m.pslClassify(a, b, c, d); } });
+  const robust = require(path.join(dir, "psl-robust.js"));
+  for (const k of keys) {
+    const seq = world(k), rest = { vec: seq[0].map((x, i) => i >= 66 ? seq[0][(i < 108 ? 15 : 16) * 2 + i % 2] : x), hand: false };
+    const clip = [];
+    for (let i = 0; i < 70; i++) { const p = Math.min(27, Math.max(0, (i - 10) * 27 / 49)), a = Math.floor(p), b = Math.min(a + 1, 27); clip.push(i < 10 || i >= 60 ? { ...rest, t: i * 0.04 } : { vec: seq[a].map((x, d) => x + (seq[b][d] - x) * (p - a)), hand: true, t: i * 0.04 }); }
+    calls = 0;
+    const t = Date.now(), out = robust.analyse(clip).outcomes;
+    check(`clip ${k} -> ${out.map(o => o.status + " " + (o.sign || o.reason)).join(", ")} in ${calls} classifications, ${Date.now() - t} ms`, out.length === 1 && out[0].sign === k && calls <= 10);
+  }
+}
 console.log("== timing ==");
 let t0 = process.hrtime.bigint(); for (const k of keys) m.pslClassify(world(k), T, G); console.log(`pslClassify avg ${(Number(process.hrtime.bigint() - t0) / 1e6 / keys.length).toFixed(1)} ms (3 templates + ${G.length / (m.FRAMES * m.FEATURES)} rejection signs, both orientations)`);
 console.log(`\n${pass} passed, ${fail} failed`);

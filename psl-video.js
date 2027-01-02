@@ -455,23 +455,35 @@
       if (message) { setStatus(message); }
     }
 
+    // Copy the video's current frame to the canvas the tracker reads.
+    function drawFrame() {
+      var w = player.videoWidth, h = player.videoHeight;
+      if (!w || !h) { return false; }
+      var scale = Math.min(1, PROCESS_WIDTH / w);
+      canvas.width = Math.round(w * scale);
+      canvas.height = Math.round(h * scale);
+      canvas.getContext("2d").drawImage(player, 0, 0, canvas.width, canvas.height);
+      return true;
+    }
+
     api.prepareTracker().then(function (t) {
       tracker = t;
       if (myRun !== runId) { return null; }
-      if (typeof tracker.reset === "function") { tracker.reset(); } // no smoothing carried over from the camera
       return rewind(player);
+    }).then(function () {
+      if (myRun !== runId) { return null; }
+      // The tracker still follows the last camera picture. Showing it the first frame three
+      // times lets it settle (0.3 s); tracker.reset() did the same by rebuilding it (2.3 s).
+      if (!drawFrame()) { return null; }
+      return api.trackImage(tracker, canvas).then(function () { return api.trackImage(tracker, canvas); })
+        .then(function () { return api.trackImage(tracker, canvas); });
     }).then(function () {
       if (myRun !== runId) { return null; }
       setStatus("Processing the video frame by frame…");
       stageSet("processing", { label: "Analysing frame by frame" });
       var duration = knownDuration || (isFinite(player.duration) ? player.duration : 0);
       return walkFrames(player, myRun, function (time) {
-        var w = player.videoWidth, h = player.videoHeight;
-        if (!w || !h) { return Promise.resolve(); }
-        var scale = Math.min(1, PROCESS_WIDTH / w);
-        canvas.width = Math.round(w * scale);
-        canvas.height = Math.round(h * scale);
-        canvas.getContext("2d").drawImage(player, 0, 0, canvas.width, canvas.height);
+        if (!drawFrame()) { return Promise.resolve(); }
         return api.trackImage(tracker, canvas).then(function (frame) {
           if (myRun !== runId) { return; }   // cancelled meanwhile: no UI writes
           analysed++;

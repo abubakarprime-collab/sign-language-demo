@@ -39,6 +39,7 @@ var PSL_FEATURES = 88;         // per frame: elbows + wrists (8), left hand shap
 var PSL_POS_STEP = 32;         // positions are stored as round(value * 32) in one signed byte
 var PSL_SHAPE_STEP = 40;       // hand-shape numbers as round(value * 40)
 var PSL_NO_HAND = -128;        // marks a hand the tracker did not see
+var pslLastOther = 0;          // where in the gallery the last rejecting sign starts
 
 // Whole-pose distance, used only for the end-of-sign check.
 // The legs (pose points 23-32, numbers 46-65) are left out: they play no part in a sign
@@ -164,9 +165,12 @@ function pslAvgLast(frames, count) {
 // gallery: Int8Array, the other dictionary signs packed by pslPack
 // (data/psl-gallery.bin). They are rejection references, never outputs.
 // Without a gallery nothing is accepted.
+// endFirst: check the end pose before the dictionary (cheap before costly). An unfinished
+// movement is then reported as "incomplete" even if another sign was closer, so use it
+// only where the reason is not shown (the trimmed windows of Process Video).
 // Returns { status, sign?, reason, score, scores } where reason is one of
 // "ok", "threshold", "margin", "other-sign", "incomplete", "error".
-function pslClassify(frames, templates, gallery) {
+function pslClassify(frames, templates, gallery, endFirst) {
   var size = PSL_FRAMES * PSL_FEATURES;
   if (!gallery || !gallery.length || gallery.length % size) {
     return { status: "uncertain", reason: "error", score: Infinity, scores: {} };
@@ -195,15 +199,24 @@ function pslClassify(frames, templates, gallery) {
   if (ranked.length > 1 && scores[ranked[1]] <= limit) {
     return { status: "uncertain", reason: "margin", score: scores[best], scores: scores };
   }
-  for (var off = 0; off < gallery.length; off += size) {
+  // A performance that stops mid-sign keeps its hands up at the end,
+  // while every reference sign ends like its recording.
+  var oriented = useMirror[best] ? mirrored : frames;
+  var unfinished = pslFrameDistance(pslAvgLast(oriented, 5), pslAvgLast(templates[best].frames, 5)) > PSL_END_MAX;
+  if (unfinished && endFirst) {
+    return { status: "uncertain", reason: "incomplete", score: scores[best], scores: scores };
+  }
+  // The sign that rejected the last performance is tried first: Process Video asks about
+  // many overlapping windows of one movement, and the same sign usually rejects them all.
+  var first = pslLastOther < gallery.length ? pslLastOther : 0;
+  for (var n = 0; n < gallery.length; n += size) {
+    var off = (first + n) % gallery.length;
     if (pslDtwDistance(q, gallery, off, limit) <= limit || pslDtwDistance(qm, gallery, off, limit) <= limit) {
+      pslLastOther = off;
       return { status: "uncertain", reason: "other-sign", score: scores[best], scores: scores };
     }
   }
-  // A performance that stops mid-sign keeps its hands up at the end,
-  // while every reference sign ends with the hands lowered again.
-  var oriented = useMirror[best] ? mirrored : frames;
-  if (pslFrameDistance(pslAvgLast(oriented, 5), pslAvgLast(templates[best].frames, 5)) > PSL_END_MAX) {
+  if (unfinished) {
     return { status: "uncertain", reason: "incomplete", score: scores[best], scores: scores };
   }
   return { status: "detected", sign: best, reason: "ok", score: scores[best], scores: scores };

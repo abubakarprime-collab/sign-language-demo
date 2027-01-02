@@ -14,8 +14,10 @@ const cleanup = () => {
   spawnSync("powershell", ["-NoProfile", "-Command", ps], { stdio: "ignore" });
   for (let i = 0; i < 15; i++) { try { fs.rmSync(prof, { recursive: true, force: true }); return; } catch { pause(1000); } }
 };
+// --gpu: the real graphics chip (sample clips in seconds, not minutes). Default: software GL, the same on every machine.
+const GL = process.argv.includes("--gpu") ? ["--enable-gpu"] : ["--use-angle=swiftshader", "--enable-unsafe-swiftshader"];
 const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check",
-  "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required",
+  ...GL, "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required",
   "--mute-audio", "--window-size=1280,900", "--user-data-dir=" + prof, "about:blank"], { stdio: "ignore" });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
@@ -126,7 +128,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   })()`));
   const shapeOk = shape.gallery === 785 * 28 * 88 && Object.keys(shape.diff).length === 2 && Object.values(shape.diff).every(d => d !== null && d < 0.2);   // uncorrected frames differ by 0.3 or more
   console.log((shapeOk ? "PASS" : "FAIL") + " rejection file loaded with the tracker; wide and tall frames give the same arm positions as 4:3 (largest difference, shoulder widths):", JSON.stringify(shape));
-  const SAMPLES = QUICK ? [] : ["help", "thirst", "welcome"].filter(k => !ONLY || k === ONLY);
+  const SAMPLES = QUICK && !ONLY ? [] : ["help", "thirst", "welcome"].filter(k => !ONLY || k === ONLY);
   for (const key of SAMPLES) {
     await ev("window.__pslLastOutcomes = undefined; document.querySelector('[data-sample=\"" + key + "\"]').click(); 1");
     const s = Date.now(); let out;

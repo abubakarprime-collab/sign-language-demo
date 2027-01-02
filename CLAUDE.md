@@ -246,15 +246,27 @@ recognition may run at the same time (not measured on the i3); the conversation 
 still below the camera, not beside it; a real microphone and a real two-person
 conversation were not tried.
 
+## Phase 12 (2027-01-02): performance (numbers and rejected ideas in docs/PERFORMANCE.md)
+Measured with `node tests/perf-headless.js` (headless Chrome on the real Intel UHD works:
+no swiftshader flags). First paint 0.6 s, 1.3 MB before any click, tracker 110 ms/frame
+(first frame 18-21 s cold), classification 60 ms in the browser, Process Video 8-13 s for
+the sample clips. Fixed a Phase 10 regression: Process Video froze up to 12 s after the
+last frame (up to 98 dictionary scans per movement); now 0.5 s worst case (`endFirst` in
+`pslClassify`, first recognised window wins in `psl-robust.js`, last rejecting sign tried
+first). `tracker.reset()` before each video replaced by three settling frames. E2E:
+`--gpu` uses the real chip (sample clips 30 s instead of 13 min), `--quick --only X` runs
+one clip. Cache name v13. Open owner decision: drop the 16 MB ASL hand model from the
+offline precache.
+
 ## State
-Phases 1-10 approved (Phase 10 on 2027-01-02; `main` still has Phases 1-8 only).
-Phase 11 implemented, awaiting owner approval; on `development` only.
+Phases 1-11 approved (Phase 11 on 2027-01-02; `main` still has Phases 1-8 only).
+Phase 12 implemented, awaiting owner approval; on `development` only.
 Owner direction 2027-01-02: go phase by phase, check everything professionally, report
 after each phase; going live is decided together afterwards.
 GitHub: origin = abubakarprime-collab/sign-language-demo (public). Completed phases are pushed
 to `development` (owner instruction 2026-12-29). `main` is the live GitHub Pages site and has
 Phases 1-8; pushing a later phase to `main` needs the owner's yes.
-Next: Phase 12 (performance and resource optimisation). Linguistic validation stays open until a
+Next: Phase 13 (quality, accessibility, privacy and security verification). Linguistic validation stays open until a
 Deaf PSL signer is available (run `tools/psl-review.html`, see `docs/VALIDATION.md`).
 Note: a separate Claude session in Downloads/zelvastylegerman launches Godot windows;
 unrelated to this project.

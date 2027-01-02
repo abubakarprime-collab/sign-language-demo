@@ -26,9 +26,9 @@
   var STEPS = 6;               // trim positions tried at each end
   var SEQ_LEN = 28;
 
-  function classify(seq) {
+  function classify(seq, endFirst) {
     var fn = root.pslClassify || (typeof pslClassify === "function" ? pslClassify : null);
-    return fn(seq, root.PSL_TEMPLATES, root.PSL_GALLERY);
+    return fn(seq, root.PSL_TEMPLATES, root.PSL_GALLERY, endFirst);
   }
 
   // A hand block (21 points) the tracker did not see is filled with the
@@ -103,18 +103,21 @@
     if (frames[hi0].t - frames[lo0].t < MIN_WINDOW_S) { return null; }
     var plain = classify(resample(frames, lo0, hi0));
     plain.window = [frames[lo0].t, frames[hi0].t];
-    var best = plain.status === "detected" ? plain : null;
+    // A full comparison with the dictionary costs up to 0.2 s, so the first window that
+    // is recognised is the answer; trimmed windows are only tried to rescue a miss.
+    if (plain.status === "detected") { return plain; }
+    var best = null;
     var len = e - s;
-    for (var i = 0; i <= STEPS; i++) {
-      for (var j = 0; j <= STEPS; j++) {
+    for (var i = 0; i <= STEPS && !best; i++) {
+      for (var j = 0; j <= STEPS && !best; j++) {
         if (i === 0 && j === 0) { continue; }
         var lo = s + Math.round(len * TRIM_START_MAX * i / STEPS);
         var hi = e - Math.round(len * TRIM_END_MAX * j / STEPS);
         lo = Math.max(0, lo - 1); hi = Math.min(frames.length - 1, hi + 1);
         if (frames[hi].t - frames[lo].t < MIN_WINDOW_S) { continue; }
         if (countHands(frames, lo, hi) < MIN_ACTIVE_FRAMES) { continue; }
-        var o = classify(resample(frames, lo, hi));
-        if (o.status === "detected" && (!best || o.score < best.score)) {
+        var o = classify(resample(frames, lo, hi), true);
+        if (o.status === "detected") {
           o.window = [frames[lo].t, frames[hi].t];
           o.trimmed = true;
           best = o;
