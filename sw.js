@@ -3,9 +3,10 @@
 // vendor/, is cached on the first visit, so the stage demo keeps
 // working if the venue Wi-Fi drops.
 // - vendor/, videos, images: cache first (they never change); the speech model
-//   (vendor/shruti, 68 MB) is not precached, it is cached on first use
+//   (vendor/shruti, 68 MB) and the ASL hand model (vendor/hands, 16 MB) are not
+//   precached, they are cached on first use
 // - page code (html/css/js): network first with a 3 s limit, then cache
-var CACHE = "psl-polished-v13";
+var CACHE = "psl-polished-v14";
 var CORE = [
   "./", "./index.html", "./style.css", "./ui.js", "./checks.js", "./app.js", "./recognition.js",
   "./psl.js", "./psl-video.js", "./translate.js", "./conversation.js", "./sign-motion.js", "./character.js", "./character-three.js", "./speech.js", "./speech-worker.js", "./voice.js", "./psl-matcher.js", "./psl-robust.js", "./psl-templates.js",
@@ -21,12 +22,9 @@ var CORE = [
   "./vendor/holistic/holistic_solution_simd_wasm_bin.js",
   "./vendor/holistic/holistic_solution_simd_wasm_bin.wasm",
   "./vendor/holistic/pose_landmark_full.tflite",
-  "./vendor/hands/hands.js", "./vendor/hands/hands.binarypb",
-  "./vendor/hands/hands_solution_packed_assets_loader.js",
-  "./vendor/hands/hands_solution_packed_assets.data",
-  "./vendor/hands/hands_solution_simd_wasm_bin.js",
-  "./vendor/hands/hands_solution_simd_wasm_bin.wasm",
-  "./vendor/hands/hand_landmark_full.tflite",
+  // ASL mode: only the small loader. Its model (16 MB) is cached the first time ASL mode
+  // checks a photo, so people who use PSL only do not download it.
+  "./vendor/hands/hands.js",
   "./vendor/three/three.module.js", "./vendor/three/three.core.js"
 ];
 

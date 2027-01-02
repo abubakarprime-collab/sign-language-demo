@@ -7,7 +7,7 @@ tracker files (vendor/) and fonts, ships in this folder, so it runs with no inte
 ## Run it
 - Windows: double-click `start-demo.bat` (needs Python). Mac/Linux: `start-demo.command`.
   It opens http://localhost:8000. Keep the black window open during the demo.
-- Or upload the folder to GitHub Pages. After one visit, it also works offline.
+- Or upload the folder to GitHub Pages. After one visit, the PSL mode also works offline; ASL letters and the Speak button work offline after their first use online.
 - Opening index.html directly as a file only plays the sample clips (with their labels).
 
 ## On stage

@@ -261,6 +261,14 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
       lastPsl: log.lastElementChild.querySelector(".turn-psl").getAttribute("data-psl"), character: st.expressionId, boxEmpty: input.value === "" });
   })()`));
   console.log((turns.added === 40 && turns.movedBySign === 0 && turns.atBottom && turns.lastPsl === "do-you-need-help" && turns.character === "do-you-need-help" && turns.boxEmpty ? "PASS" : "FAIL") + " repeated turns:", JSON.stringify(turns));
+  // Offline cache: the PSL side is stored without being used; the ASL hand model is not.
+  let cached = {};
+  for (let i = 0; i < 120; i++) {
+    cached = JSON.parse(await ev("(async function () { const urls = []; for (const k of await caches.keys()) { for (const r of await (await caches.open(k)).keys()) urls.push(r.url); } const has = function (p) { return urls.some(function (u) { return u.indexOf(p) !== -1; }); }; return JSON.stringify({ n: urls.length, tracker: has('holistic_solution_packed_assets.data'), gallery: has('psl-gallery.bin'), aslLoader: has('vendor/hands/hands.js'), aslModel: has('hand_landmark_full.tflite') || has('hands_solution_packed_assets.data') }); })()"));
+    if (cached.tracker && cached.gallery) break;
+    await sleep(500);
+  }
+  console.log((cached.tracker && cached.gallery && cached.aslLoader && !cached.aslModel ? "PASS" : "FAIL") + " offline cache holds the PSL tracker and gallery, not the ASL hand model:", JSON.stringify(cached));
   // Phone width: nothing may stick out sideways, with turns and the character panel on the page.
   await send("Emulation.setDeviceMetricsOverride", { width: 390, height: 800, deviceScaleFactor: 1, mobile: true });
   await sleep(500);

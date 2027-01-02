@@ -69,7 +69,7 @@
       navigator.serviceWorker.register("sw.js").then(function () {
         return navigator.serviceWorker.ready;
       }).then(function () {
-        set("chkOffline", "ok", "Offline ready", "All files are on this device; no internet needed");
+        set("chkOffline", "ok", "Offline ready", "PSL signs work without internet. ASL letters and Speak work offline after their first use online");
       }).catch(function () {
         set("chkOffline", local ? "ok" : "warn", local ? "Offline ready" : "Online only", local ? "Served from this computer" : "Offline cache unavailable");
       });

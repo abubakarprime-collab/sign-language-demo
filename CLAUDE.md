@@ -76,7 +76,8 @@ No `gh`. Playwright is not installed; headless Chrome via CDP works (see Testing
   its own. Model loads on first click and is cached by the service worker on first use (not
   precached). Exposes `window.Speech = { transcribeBlob, isRecording }`.
 - `ui.js`, `checks.js`: overlay, shortcuts, device checks, service worker registration.
-- `sw.js`: precaches everything (~46 MB incl. both MediaPipe models) for offline use.
+- `sw.js`: precaches the PSL side (~32 MB incl. the Holistic model) for offline use; the ASL
+  hand model (16 MB) and the speech model (68 MB) are cached on first use.
 - `data/vocabulary.json` (index: id, label, en/ur/hi words, category, frames, hands,
   recognition flag, animation state) + `data/signs/<id>.json` (frames of 225 int16 mm:
   pose 33 + left 21 + right 21, xyz; hands centred on their own origin, attach to wrist
@@ -255,8 +256,8 @@ last frame (up to 98 dictionary scans per movement); now 0.5 s worst case (`endF
 `pslClassify`, first recognised window wins in `psl-robust.js`, last rejecting sign tried
 first). `tracker.reset()` before each video replaced by three settling frames. E2E:
 `--gpu` uses the real chip (sample clips 30 s instead of 13 min), `--quick --only X` runs
-one clip. Cache name v13. Open owner decision: drop the 16 MB ASL hand model from the
-offline precache.
+one clip. Owner decision 2027-01-02: the 16 MB ASL hand model is no longer precached (cached
+on first use in ASL mode); background download 48 -> 32 MB. Cache name v14.
 
 ## State
 Phases 1-11 approved (Phase 11 on 2027-01-02; `main` still has Phases 1-8 only).

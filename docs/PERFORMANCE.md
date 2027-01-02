@@ -12,7 +12,7 @@ Measure again with `node tests/perf-headless.js` (add `soft` for software GL).
 | First paint | 0.6 s |
 | Page load event | 1.3 to 2.3 s |
 | Downloaded by the page before any click | 46 requests, 1.3 MB |
-| Downloaded in the background for offline use | about 48 MB (tracker 30 MB, ASL hand model 16 MB, gallery 1.9 MB, clips 1.2 MB, character 1.6 MB) |
+| Downloaded in the background for offline use | about 32 MB (tracker 30 MB, gallery 1.9 MB, clips 1.2 MB, character 1.6 MB); 48 MB before the ASL hand model was taken out |
 | Speech model, first click on Speak only | 68 MB, load 18 to 27 s |
 | Tracker, first frame after a cold start | 18 to 21 s |
 | Tracker, each later frame | 107 to 112 ms (about 9 per second) |
@@ -34,7 +34,10 @@ Measure again with `node tests/perf-headless.js` (add `soft` for software GL).
 2. **The tracker was rebuilt before every Process Video** (`tracker.reset()`, 2.3 s
    measured alone). It now gets the first frame three times instead (0.3 s). The three
    sample clips keep their scores. In the whole run the gain is inside the noise.
-3. The browser test can use the real graphics chip (`--gpu`): the three sample clips
+3. **The 16 MB ASL hand model left the automatic offline download** (owner decision,
+   2027-01-02). It is cached the first time ASL mode checks a photo. Before a stage demo
+   without internet, open ASL mode once and check one photo.
+4. The browser test can use the real graphics chip (`--gpu`): the three sample clips
    take 30 s instead of 13 minutes. `--quick --only thirst` runs one clip.
 
 ## Measured and left alone
@@ -44,10 +47,6 @@ Measure again with `node tests/perf-headless.js` (add `soft` for software GL).
 - **Where Process Video spends its time:** about 110 ms tracking and 90 ms play, pause
   and copy per frame. The play-and-pause walk exists because recorded WebM clips cannot
   seek, so it stays.
-- **The 16 MB ASL hand model in the offline download.** A visitor who never opens ASL
-  mode still downloads it. Dropping it from the precache would save a third of the
-  background download; ASL mode would then work offline only after one online use.
-  This is an owner decision.
 - **A lighter tracker model** would be faster but the reference signs were measured
   with the full model; not tried without recordings to check accuracy.
 
