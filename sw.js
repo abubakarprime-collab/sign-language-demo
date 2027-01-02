@@ -5,11 +5,11 @@
 // - vendor/, videos, images: cache first (they never change); the speech model
 //   (vendor/shruti, 68 MB) is not precached, it is cached on first use
 // - page code (html/css/js): network first with a 3 s limit, then cache
-var CACHE = "psl-polished-v10";
+var CACHE = "psl-polished-v11";
 var CORE = [
   "./", "./index.html", "./style.css", "./ui.js", "./checks.js", "./app.js", "./recognition.js",
   "./psl.js", "./psl-video.js", "./translate.js", "./conversation.js", "./sign-motion.js", "./character.js", "./character-three.js", "./speech.js", "./speech-worker.js", "./voice.js", "./psl-matcher.js", "./psl-robust.js", "./psl-templates.js",
-  "./manifest.webmanifest", "./data/expressions.json",
+  "./manifest.webmanifest", "./data/expressions.json", "./data/psl-gallery.bin",
   "./fonts/noto-nastaliq-urdu-arabic-400-normal.woff2", "./fonts/noto-nastaliq-urdu-arabic-700-normal.woff2",
   "./img/logo-mark.png", "./img/favicon.png", "./img/icon-192.png", "./img/icon-512.png",
   "./asl-a.svg", "./asl-b.svg", "./asl-l.svg", "./asl-v.svg", "./asl-y.svg",

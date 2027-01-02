@@ -5,7 +5,7 @@ const CHROME = "C:/Program Files/Google/Chrome/Application/chrome.exe";
 const URL_ = "http://127.0.0.1:8000/";
 const prof = process.env.TEMP + "/psl-e2e-profile-" + process.pid; // fresh profile each run: no stale service-worker cache
 const QUICK = process.argv.includes("--quick");   // skip the slow sample-clip runs
-const ONLY = process.argv[process.argv.indexOf("--only") + 1];   // --only thirst: run one sample clip
+const ONLY = process.argv.includes("--only") && process.argv[process.argv.indexOf("--only") + 1];   // --only thirst: run one sample clip
 const pause = ms => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
 // Browser.close leaves utility processes behind for a moment and chrome.kill() only ends
 // the launcher, so kill every chrome process that uses this run's profile, then drop it.
@@ -85,6 +85,32 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const spOk = sp.language === "en" && /african islands/.test(sp.text || "");
     console.log((spOk ? "PASS" : "FAIL") + " speech transcription (" + (Date.now() - s0) + " ms total):", JSON.stringify(sp));
   }
+  // The same picture on a 4:3, a wide and a tall canvas must give the same numbers
+  // (landmarks are fractions of the frame, the reference signs are 4:3).
+  const shape = JSON.parse(await ev(`(async function () {
+    const v = document.createElement("video"); v.muted = true;
+    v.src = URL.createObjectURL(await (await fetch("psl-welcome.mp4")).blob());   // a blob can be seeked, the test server cannot
+    await new Promise(function (ok, no) { v.onloadeddata = ok; v.onerror = no; });
+    // Play to a moment with the hands up and inside the picture (a seek alone decodes no frame here).
+    await v.play(); while (v.currentTime < 0.6 && !v.ended) { await new Promise(function (ok) { setTimeout(ok, 20); }); } v.pause();
+    const tracker = await window.PSL.prepareTracker();
+    const out = { gallery: window.PSL_GALLERY ? window.PSL_GALLERY.length : 0, diff: {} };
+    out.at = +v.currentTime.toFixed(2); let base = null;
+    for (const size of [[640, 480], [960, 480], [480, 800]]) {
+      const c = document.createElement("canvas"); c.width = size[0]; c.height = size[1];
+      const g = c.getContext("2d"); g.fillStyle = "#000"; g.fillRect(0, 0, c.width, c.height);
+      const w = Math.min(c.width, 640), h = w * 0.75;
+      g.drawImage(v, (c.width - w) / 2, (c.height - h) / 2, w, h);
+      let f = null; for (let i = 0; i < 3 && !(f && f.vec); i++) { f = await window.PSL.trackImage(tracker, c); }
+      if (!f || !f.vec) { out.diff[size.join("x")] = null; continue; }
+      const arms = [11, 12, 13, 14, 15, 16].map(function (p) { return [f.vec[p * 2], f.vec[p * 2 + 1]]; });
+      if (!base) { base = arms; out.hand = f.hand; out.wristY = +f.vec[31].toFixed(2); continue; }
+      out.diff[size.join("x")] = +Math.max.apply(null, arms.map(function (a, i) { return Math.max(Math.abs(a[0] - base[i][0]), Math.abs(a[1] - base[i][1])); })).toFixed(3);
+    }
+    return JSON.stringify(out);
+  })()`));
+  const shapeOk = shape.gallery === 785 * 28 * 88 && Object.keys(shape.diff).length === 2 && Object.values(shape.diff).every(d => d !== null && d < 0.12);
+  console.log((shapeOk ? "PASS" : "FAIL") + " rejection file loaded with the tracker; wide and tall frames give the same arm positions as 4:3 (largest difference, shoulder widths):", JSON.stringify(shape));
   const SAMPLES = QUICK ? [] : ["help", "thirst", "welcome"].filter(k => !ONLY || k === ONLY);
   for (const key of SAMPLES) {
     await ev("window.__pslLastOutcomes = undefined; document.querySelector('[data-sample=\"" + key + "\"]').click(); 1");
@@ -92,6 +118,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     for (let i = 0; i < 360; i++) { out = await ev("window.__pslLastOutcomes ? JSON.stringify(window.__pslLastOutcomes.map(o=>({status:o.status,sign:o.sign,reason:o.reason,score:+o.score.toFixed(3),window:o.window}))) : null"); if (out) break; await sleep(500); }
     console.log(`sample ${key}: ${(Date.now() - s)} ms ->`, out, "| answer:", await ev("document.getElementById('pslAnswerEn').textContent"), "/", await ev("document.getElementById('pslAnswerUr').textContent"));
     console.log("   progress:", await ev("document.getElementById('pslProgressText').textContent"));
+    const got = JSON.parse(out || "[]");
+    console.log((got.some(o => o.status === "detected" && o.sign !== key) ? "FAIL" : got.some(o => o.sign === key) ? "PASS" : "WARN") + " sample " + key + " recognised as itself (WARN = not recognised; software GL drops frames)");
   }
   if (!QUICK) {
     const sampleTurns = await ev("document.querySelectorAll('#convLog .turn-sample').length");

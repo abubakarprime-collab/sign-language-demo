@@ -20,7 +20,7 @@
   var SAMPLE_STEP = 0.04;               // seconds of video between analysed frames (25 per second)
   var GAP_SECONDS = 0.5;                // hands lost for longer than this = next sign
   var MIN_SEGMENT_SECONDS = 0.5;        // shorter hand movements are ignored
-  var CLOSEST_MAX = 0.6;                // above this, not even a rough match (clear match: below 0.30)
+  var CLOSEST_MAX = 0.55;               // the matcher's own distance limit (PSL_THRESHOLD)
   var PROCESS_WIDTH = 640;              // frames are scaled down to this width
 
   // Hindi-script spelling of the same spoken words, used only when a
@@ -112,8 +112,10 @@
 
   // The closest supported sign of an uncertain outcome, if it is at
   // least roughly similar (score below CLOSEST_MAX); otherwise null.
+  // Never when a different dictionary sign was as close: naming a supported
+  // sign then would be a guess.
   function closestSign(o) {
-    if (!o || !o.scores) { return null; }
+    if (!o || !o.scores || o.reason === "other-sign") { return null; }
     var best = null;
     Object.keys(o.scores).forEach(function (k) {
       if (best === null || o.scores[k] < o.scores[best]) { best = k; }

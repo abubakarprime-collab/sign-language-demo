@@ -130,13 +130,23 @@
     return holistic;
   }
 
+  // The other dictionary signs a performance is checked against (psl-matcher.js).
+  // Without them nothing is recognised, so a failed download fails the tracker start.
+  function loadGallery() {
+    if (window.PSL_GALLERY) { return Promise.resolve(); }
+    return fetch("data/psl-gallery.bin").then(function (r) {
+      if (!r.ok) { throw new Error("gallery"); }
+      return r.arrayBuffer();
+    }).then(function (buf) { window.PSL_GALLERY = new Int8Array(buf); });
+  }
+
   // FIX: the first holistic.send() downloads the model files (several MB)
   // and can take longer than the whole 3.6 s recording window, so the
   // first recording used to capture almost no frames ("No clear sign
   // seen"). We now download + warm up the tracker BEFORE the countdown.
   function prepareTracker() {
     if (trackerReady) { return trackerReady; }
-    trackerReady = loadHolisticLibrary().then(function () {
+    trackerReady = loadGallery().then(loadHolisticLibrary).then(function () {
       var tracker = getHolistic();
       var init = (typeof tracker.initialize === "function") ? tracker.initialize() : null;
       return Promise.resolve(init).then(function () {
@@ -160,10 +170,15 @@
   function normaliseFrame(results) {
     var pose = results.poseLandmarks;
     if (!pose || pose.length < 33) { return null; }
+    // Landmarks are fractions of the frame's own width and height, and the reference
+    // signs were measured on 4:3 video. A frame of another shape (portrait phone, 16:9)
+    // is brought to that shape first, or every sign would look stretched or squashed.
+    var img = results.image;
+    var ky = img && img.width && img.height ? (4 / 3) * img.height / img.width : 1;
     var cx = (pose[11].x + pose[12].x) / 2;
-    var cy = (pose[11].y + pose[12].y) / 2;
+    var cy = (pose[11].y + pose[12].y) / 2 * ky;
     var dx = pose[11].x - pose[12].x;
-    var dy = pose[11].y - pose[12].y;
+    var dy = (pose[11].y - pose[12].y) * ky;
     var scale = Math.sqrt(dx * dx + dy * dy);
     if (scale < 0.02) { return null; }
 
@@ -173,17 +188,17 @@
     var i, p;
     for (i = 0; i < 33; i++) {
       vec[i * 2] = (pose[i].x - cx) / scale;
-      vec[i * 2 + 1] = (pose[i].y - cy) / scale;
+      vec[i * 2 + 1] = (pose[i].y * ky - cy) / scale;
     }
     for (i = 0; i < 21; i++) {
       p = left ? left[i] : pose[15];   // hand missing -> use its wrist
       vec[(33 + i) * 2] = (p.x - cx) / scale;
-      vec[(33 + i) * 2 + 1] = (p.y - cy) / scale;
+      vec[(33 + i) * 2 + 1] = (p.y * ky - cy) / scale;
     }
     for (i = 0; i < 21; i++) {
       p = right ? right[i] : pose[16];
       vec[(54 + i) * 2] = (p.x - cx) / scale;
-      vec[(54 + i) * 2 + 1] = (p.y - cy) / scale;
+      vec[(54 + i) * 2 + 1] = (p.y * ky - cy) / scale;
     }
     return { vec: vec, hand: !!(left || right) };
   }
@@ -426,7 +441,7 @@
       seq.push(row);
     }
     try {
-      return pslClassify(seq, window.PSL_TEMPLATES, window.PSL_DISTRACTORS);
+      return pslClassify(seq, window.PSL_TEMPLATES, window.PSL_GALLERY);
     } catch (e) {
       return { status: "uncertain", reason: "error" };
     }

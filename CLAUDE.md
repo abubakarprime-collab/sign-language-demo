@@ -32,9 +32,13 @@ No `gh`. Playwright is not installed; headless Chrome via CDP works (see Testing
 - `psl.js`: camera, MediaPipe Holistic (local `vendor/holistic/`), 3.6 s "Record Sign",
   normalises 75 landmarks (pose 33 + 2 hands x 21) to shoulder-centre/shoulder-width,
   exports `window.PSL` API. Also owns the mode switch.
-- `psl-matcher.js`: DTW (band 5) against `psl-templates.js` (28 frames x 150 numbers),
-  mirrored copy for left-handers, threshold 0.30, margin 0.80, distractor rejection
-  (9 other PSL signs), end-pose check. Node-testable via `module.exports`.
+- `psl-matcher.js`: per frame elbows + wrists and each hand's shape (88 int8 numbers, `pslPack`),
+  DTW (band 5) against the 3 templates in `psl-templates.js` and the 785 other dictionary
+  signs in `data/psl-gallery.bin` (1.9 MB, built by `tools/build-gallery.js`, fetched by
+  `psl.js` with the tracker as `window.PSL_GALLERY`), mirrored copy for left-handers.
+  Accept only if below 0.55, below 95% of every other sign, and the end pose matches;
+  no gallery = nothing accepted. Node-testable via `module.exports`. Read
+  `docs/RECOGNITION.md` before changing it.
 - `psl-video.js`: Record Video (MediaRecorder, 20 s max), Upload Video (100 MB max),
   Process Video frame by frame (0.04 s steps, 640 px), sample clips, answer + voice.
 - `psl-robust.js`: gap filling, trimmed windows, joining split segments for Process Video.
@@ -89,8 +93,11 @@ No `gh`. Playwright is not installed; headless Chrome via CDP works (see Testing
 http://127.0.0.1:8000/ (or double-click `start-demo.bat`). `file://` disables the tracker.
 
 ## Testing
-- Matcher baseline: `node tests/matcher-baseline.js .` (no deps). Loads
-  `psl-templates.js` with `new Function`, requires `psl-matcher.js`.
+- Matcher baseline: `node tests/matcher-baseline.js` (no deps, project files only): self,
+  mirrored, the 3D measurement of the same recordings, the other 62 vocabulary signs
+  rejected, no gallery, cut takes, speed.
+- Recognition study: `node tools/recognition-study.js <csv folder>` (needs the HFAD
+  image-landmark CSVs, 24.5 MB zip, URL in `tools/build-gallery.js`; about 2 minutes).
 - Data files: `node tests/data-check.js` (schema, sizes, hand presence).
 - Character motion: `node tests/motion-check.js` (all 65 signs and 24 expressions: bone
   lengths, no forearm in the torso, idle hand stays relaxed, wrist steps, no NaN).
@@ -216,13 +223,24 @@ positions, not pixels. Under heavy load `python -m http.server` refused parallel
 That machine reported 31.75 GB RAM (this file said 15.7 GB; not re-checked).
 Every expression is still `validation: development`.
 
+## Phase 10 (2027-01-02): recognition accuracy (details and table in docs/RECOGNITION.md)
+Three faults fixed: frames that are not 4:3 were stretched (`normaliseFrame` now corrects
+with `results.image` width/height); only 9 rejection signs (now the whole dictionary);
+the distance ignored hand shape and counted legs. Dictionary study, old -> new: other
+signs named as a supported sign 3.2% -> 0.1%; supported signs recognised with rule-made
+signers 82% -> 90% (position differs), 99% -> 84% (hand shape differs), 82% -> 65% (both).
+The limits 0.55 / 0.95 are provisional: D5 asked for recordings of other people before any
+limit change and none exist. Thirsty is the weakest sign. Cache name v11.
+
 ## State
-Phases 1-8 approved (Phase 8 on 2026-12-29, also pushed to `main`). Phase 9 implemented,
-awaiting owner approval; it is on `development` only.
+Phases 1-9 approved (Phase 9 on 2027-01-02 by the owner's go-ahead; `main` still has
+Phases 1-8 only). Phase 10 implemented, awaiting owner approval; on `development` only.
+Owner direction 2027-01-02: go phase by phase, check everything professionally, report
+after each phase; going live is decided together afterwards.
 GitHub: origin = abubakarprime-collab/sign-language-demo (public). Completed phases are pushed
 to `development` (owner instruction 2026-12-29). `main` is the live GitHub Pages site and has
 Phases 1-8; pushing a later phase to `main` needs the owner's yes.
-Next: Phase 10 (recognition accuracy improvements). Linguistic validation stays open until a
+Next: Phase 11 (integration). Linguistic validation stays open until a
 Deaf PSL signer is available (run `tools/psl-review.html`, see `docs/VALIDATION.md`).
 Note: a separate Claude session in Downloads/zelvastylegerman launches Godot windows;
 unrelated to this project.

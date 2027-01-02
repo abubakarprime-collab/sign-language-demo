@@ -1,36 +1,39 @@
-// Baseline test of the PSL DTW matcher. Run: node baseline.js <projectDir>
+// Baseline test of the PSL sign matcher. Run: node tests/matcher-baseline.js [projectDir]
+// Uses only files in the project. Numbers with made-up signers: tools/recognition-study.js.
 const path = require("path");
 const fs = require("fs");
 const dir = path.resolve(process.argv[2] || path.join(__dirname, ".."));
-global.window = {};
-new Function(fs.readFileSync(path.join(dir, "psl-templates.js"), "utf8"))();
-const T = window.PSL_TEMPLATES, D = window.PSL_DISTRACTORS;
 const m = require(path.join(dir, "psl-matcher.js"));
+const study = require(path.join(dir, "tools", "recognition-study.js"));
+const T = study.loadTemplates();
+const G = new Int8Array(fs.readFileSync(path.join(dir, "data", "psl-gallery.bin")));
 const keys = Object.keys(T);
-const jitter = (seq, amp) => seq.map(f => f.map(v => v + (Math.random() * 2 - 1) * amp));
-const speedWarp = (seq, factor) => { // resample at different speed, back to 28 frames
-  const n = seq.length, out = [];
-  for (let k = 0; k < 28; k++) {
-    let pos = Math.min(n - 1, Math.pow(k / 27, factor) * (n - 1));
-    const a = Math.floor(pos), b = Math.min(a + 1, n - 1), t = pos - a;
-    out.push(seq[a].map((v, i) => v + (seq[b][i] - v) * t));
-  }
-  return out;
-};
+const world = id => study.project(JSON.parse(fs.readFileSync(path.join(dir, "data", "signs", id + ".json"), "utf8")));
 let pass = 0, fail = 0;
 const check = (name, ok) => { (ok ? pass++ : fail++); console.log((ok ? "PASS " : "FAIL ") + name); };
+const show = r => `${r.status} ${r.sign || r.reason} score=${r.score.toFixed(3)}`;
 
+check(`rejection file holds whole signs (${G.length / (m.FRAMES * m.FEATURES)} signs)`, G.length > 0 && G.length % (m.FRAMES * m.FEATURES) === 0);
 console.log("== self-match (template vs itself; NOT real-world accuracy) ==");
-for (const k of keys) { const r = m.pslClassify(T[k].frames, T, D); check(`self ${k} -> ${r.status} ${r.sign||r.reason} score=${r.score.toFixed(3)}`, r.status === "detected" && r.sign === k); }
+for (const k of keys) { const r = m.pslClassify(T[k].frames, T, G); check(`self ${k} -> ${show(r)}`, r.status === "detected" && r.sign === k); }
 console.log("== mirrored self-match (left-handed) ==");
-for (const k of keys) { const r = m.pslClassify(m.pslMirrorSequence(T[k].frames), T, D); check(`mirror ${k} -> ${r.status} ${r.sign||r.reason}`, r.status === "detected" && r.sign === k); }
-console.log("== distractors must be rejected (never labelled as a supported sign) ==");
-for (const k of Object.keys(D)) { const r = m.pslClassify(D[k].frames, T, D); check(`distractor ${k} -> ${r.status} ${r.reason} score=${r.score.toFixed(3)}`, r.status !== "detected"); }
-console.log("== robustness: noise + speed warps ==");
-for (const k of keys) for (const amp of [0.05, 0.10, 0.15]) { let ok = 0; for (let i = 0; i < 20; i++) { const r = m.pslClassify(jitter(T[k].frames, amp), T, D); if (r.status === "detected" && r.sign === k) ok++; } console.log(`noise ${amp} ${k}: ${ok}/20 detected`); }
-for (const k of keys) for (const f of [0.7, 1.4]) { const r = m.pslClassify(speedWarp(T[k].frames, f), T, D); console.log(`speedwarp ${f} ${k} -> ${r.status} ${r.sign||r.reason} ${r.score.toFixed(3)}`); }
-console.log("== cross-template distances (how separable are the 3 signs) ==");
-for (const a of keys) console.log(a, keys.map(b => m.pslDtwDistance(T[a].frames, T[b].frames).toFixed(3)).join("  "));
+for (const k of keys) { const r = m.pslClassify(m.pslMirrorSequence(T[k].frames), T, G); check(`mirror ${k} -> ${show(r)}`, r.status === "detected" && r.sign === k); }
+console.log("== same recording, measured in 3D and seen from the front ==");
+for (const k of keys) { const r = m.pslClassify(world(k), T, G); check(`3D ${k} -> ${show(r)}`, r.status === "detected" && r.sign === k); }
+console.log("== the other vocabulary signs must never be named as a supported sign ==");
+const vocab = JSON.parse(fs.readFileSync(path.join(dir, "data", "vocabulary.json"), "utf8"));
+let named = [];
+for (const s of vocab.signs || vocab) { if (keys.includes(s.id)) continue; const q = world(s.id); for (const seq of [q, m.pslMirrorSequence(q)]) { const r = m.pslClassify(seq, T, G); if (r.status === "detected") named.push(s.id + ">" + r.sign); } }
+check(`other vocabulary signs rejected, as recorded and mirrored ${named.join(" ")}`, named.length === 0);
+console.log("== nothing is accepted without the rejection file ==");
+for (const g of [undefined, new Int8Array(0), new Int8Array(7)]) { const r = m.pslClassify(T.help.frames, T, g); check(`no rejection file -> ${r.status} ${r.reason}`, r.status === "uncertain" && r.reason === "error"); }
+console.log("== a performance that stops with the hands up is unfinished ==");
+// Not thirst: its hand stays at the throat the whole time, so a cut take ends like a whole one.
+for (const k of ["help", "welcome"]) { const f = T[k].frames, cut = f.slice(0, 20).concat(Array(8).fill(f[14])); const r = m.pslClassify(cut, T, G); check(`cut ${k} -> ${show(r)}`, r.status !== "detected"); }
+console.log("== speed warps ==");
+const warp = (seq, factor) => seq.map((_, k) => { const pos = Math.min(27, Math.pow(k / 27, factor) * 27), a = Math.floor(pos), b = Math.min(a + 1, 27), t = pos - a; return seq[a].map((v, i) => v + (seq[b][i] - v) * t); });
+for (const k of keys) for (const f of [0.7, 1.4]) { const r = m.pslClassify(warp(T[k].frames, f), T, G); check(`speed x${f} ${k} -> ${show(r)}`, r.status === "detected" && r.sign === k); }
 console.log("== timing ==");
-let t0 = process.hrtime.bigint(); for (let i = 0; i < 50; i++) m.pslClassify(T.help.frames, T, D); let dt = Number(process.hrtime.bigint() - t0) / 1e6 / 50; console.log(`pslClassify avg ${dt.toFixed(2)} ms (3 templates + 9 distractors, mirrored)`);
+let t0 = process.hrtime.bigint(); for (const k of keys) m.pslClassify(world(k), T, G); console.log(`pslClassify avg ${(Number(process.hrtime.bigint() - t0) / 1e6 / keys.length).toFixed(1)} ms (3 templates + ${G.length / (m.FRAMES * m.FEATURES)} rejection signs, both orientations)`);
 console.log(`\n${pass} passed, ${fail} failed`);
+process.exit(fail ? 1 : 0);

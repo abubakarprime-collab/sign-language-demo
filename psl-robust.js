@@ -28,7 +28,7 @@
 
   function classify(seq) {
     var fn = root.pslClassify || (typeof pslClassify === "function" ? pslClassify : null);
-    return fn(seq, root.PSL_TEMPLATES, root.PSL_DISTRACTORS);
+    return fn(seq, root.PSL_TEMPLATES, root.PSL_GALLERY);
   }
 
   // A hand block (21 points) the tracker did not see is filled with the

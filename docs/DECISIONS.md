@@ -77,6 +77,13 @@ expressions as choices. This follows the master spec section 12.
   replication set is still "coming soon" upstream, so the team records a small consented
   test set (3 signs x 3 people x 3 takes) before any threshold change.
 
+Phase 10 outcome (2027-01-02, details in `docs/RECOGNITION.md`): the whole dictionary is
+the rejection set. The templates stay 2D: the matcher compares 2D camera landmarks, and
+the 3D data is used as a second measurement of the same recordings in the tests. The
+distance changed (elbows, wrists, hand shape), so the old limits no longer applied; the
+new ones were set on the dictionary with rule-made signers. The recordings of other
+people asked for above do not exist yet, so the limits are unconfirmed.
+
 ## D6. Data sources and permissions
 
 - HFAD via sign-language-datasets: CC BY 4.0, usable, attribution already in the app.
